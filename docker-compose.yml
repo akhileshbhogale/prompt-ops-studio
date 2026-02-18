@@ -1,0 +1,55 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: pes-postgres
+    environment:
+      POSTGRES_DB: prompt_engineering
+      POSTGRES_USER: prompt
+      POSTGRES_PASSWORD: prompt
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U prompt -d prompt_engineering"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  flyway:
+    image: flyway/flyway:10
+    container_name: pes-flyway
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command:
+      [
+        "-url=jdbc:postgresql://postgres:5432/prompt_engineering",
+        "-user=prompt",
+        "-password=prompt",
+        "-locations=filesystem:/flyway/sql",
+        "-connectRetries=60",
+        "migrate"
+      ]
+    volumes:
+      - ./flyway/sql:/flyway/sql
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pes-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      flyway:
+        condition: service_completed_successfully
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+
