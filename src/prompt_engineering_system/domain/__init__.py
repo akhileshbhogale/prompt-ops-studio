@@ -1,6 +1,9 @@
 """Domain layer."""
 
 from prompt_engineering_system.domain.entities import (
+    EvalResult,
+    EvalSuite,
+    EvaluationRun,
     ModelRun,
     OutputSchema,
     PromptSpec,
@@ -8,6 +11,9 @@ from prompt_engineering_system.domain.entities import (
     UseCase,
 )
 from prompt_engineering_system.domain.repositories import (
+    EvalResultRepository,
+    EvalSuiteRepository,
+    EvaluationRunRepository,
     ModelRunRepository,
     OutputSchemaRepository,
     PromptSpecRepository,
@@ -16,6 +22,12 @@ from prompt_engineering_system.domain.repositories import (
 )
 
 __all__ = [
+    "EvalResult",
+    "EvalResultRepository",
+    "EvalSuite",
+    "EvalSuiteRepository",
+    "EvaluationRun",
+    "EvaluationRunRepository",
     "ModelRun",
     "ModelRunRepository",
     "OutputSchema",

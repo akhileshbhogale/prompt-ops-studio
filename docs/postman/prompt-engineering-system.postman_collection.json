@@ -544,6 +544,153 @@
           }
         }
       ]
+    },
+    {
+      "name": "Evaluation",
+      "item": [
+        {
+          "name": "Create Eval Suite",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status is 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "var json = pm.response.json();",
+                  "if (json && json.id) {",
+                  "  pm.collectionVariables.set('eval_suite_id', json.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"use_case_id\": \"{{use_case_id}}\",\n  \"name\": \"baseline-eval-suite\",\n  \"dataset_ref\": \"inline:v1\",\n  \"cases_json\": [\n    {\n      \"inputs\": {\n        \"topic\": \"RAG architecture\",\n        \"audience\": \"platform engineers\"\n      },\n      \"expected_output\": \"rag\"\n    }\n  ],\n  \"metric_defs_json\": [\n    {\n      \"name\": \"contains\",\n      \"terms\": [\"rag\"]\n    },\n    {\n      \"name\": \"length_at_least\",\n      \"min_chars\": 10\n    }\n  ],\n  \"judge_config_json\": {}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/eval-suites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "eval-suites"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Eval Suites by Use Case",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/eval-suites?use_case_id={{use_case_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "eval-suites"
+              ],
+              "query": [
+                {
+                  "key": "use_case_id",
+                  "value": "{{use_case_id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Run Evaluation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status is 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "var json = pm.response.json();",
+                  "if (json && json.id) {",
+                  "  pm.collectionVariables.set('evaluation_run_id', json.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eval_suite_id\": \"{{eval_suite_id}}\",\n  \"prompt_version_id\": \"{{prompt_version_id}}\",\n  \"model_provider\": \"mock\",\n  \"model_name\": \"mock-echo\",\n  \"params_json\": {}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/evaluations/run",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "evaluations",
+                "run"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Evaluation Run",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/evaluations/{{evaluation_run_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "evaluations",
+                "{{evaluation_run_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Evaluation Results",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/evaluations/{{evaluation_run_id}}/results",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "evaluations",
+                "{{evaluation_run_id}}",
+                "results"
+              ]
+            }
+          }
+        }
+      ]
     }
   ],
   "variable": [
@@ -569,6 +716,14 @@
     },
     {
       "key": "model_run_id",
+      "value": ""
+    },
+    {
+      "key": "eval_suite_id",
+      "value": ""
+    },
+    {
+      "key": "evaluation_run_id",
       "value": ""
     }
   ]

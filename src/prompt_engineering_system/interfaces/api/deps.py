@@ -4,12 +4,17 @@ from fastapi import Depends
 from sqlalchemy.orm import Session
 
 from prompt_engineering_system.application.output_schema_service import OutputSchemaService
+from prompt_engineering_system.application.eval_suite_service import EvalSuiteService
+from prompt_engineering_system.application.evaluation_service import EvaluationService
 from prompt_engineering_system.application.prompt_run_service import PromptRunService
 from prompt_engineering_system.application.prompt_spec_service import PromptSpecService
 from prompt_engineering_system.application.prompt_version_service import PromptVersionService
 from prompt_engineering_system.application.use_case_service import UseCaseService
 from prompt_engineering_system.core.config import Settings, get_settings
 from prompt_engineering_system.domain.repositories import (
+    EvalResultRepository,
+    EvalSuiteRepository,
+    EvaluationRunRepository,
     ModelRunRepository,
     OutputSchemaRepository,
     PromptSpecRepository,
@@ -19,6 +24,9 @@ from prompt_engineering_system.domain.repositories import (
 from prompt_engineering_system.infrastructure.db.session import get_db_session
 from prompt_engineering_system.infrastructure.llm import LLMAdapterRegistry, MockLLMAdapter
 from prompt_engineering_system.infrastructure.repositories import (
+    SQLAlchemyEvalResultRepository,
+    SQLAlchemyEvalSuiteRepository,
+    SQLAlchemyEvaluationRunRepository,
     SQLAlchemyModelRunRepository,
     SQLAlchemyOutputSchemaRepository,
     SQLAlchemyPromptSpecRepository,
@@ -59,6 +67,24 @@ def get_model_run_repository(
     db: Session = Depends(get_db_session),
 ) -> ModelRunRepository:
     return SQLAlchemyModelRunRepository(db)
+
+
+def get_eval_suite_repository(
+    db: Session = Depends(get_db_session),
+) -> EvalSuiteRepository:
+    return SQLAlchemyEvalSuiteRepository(db)
+
+
+def get_evaluation_run_repository(
+    db: Session = Depends(get_db_session),
+) -> EvaluationRunRepository:
+    return SQLAlchemyEvaluationRunRepository(db)
+
+
+def get_eval_result_repository(
+    db: Session = Depends(get_db_session),
+) -> EvalResultRepository:
+    return SQLAlchemyEvalResultRepository(db)
 
 
 def get_output_schema_service(
@@ -115,8 +141,39 @@ def get_prompt_run_service(
     )
 
 
+def get_eval_suite_service(
+    eval_suite_repository: EvalSuiteRepository = Depends(get_eval_suite_repository),
+    use_case_repository: UseCaseRepository = Depends(get_use_case_repository),
+) -> EvalSuiteService:
+    return EvalSuiteService(
+        eval_suite_repository=eval_suite_repository,
+        use_case_repository=use_case_repository,
+    )
+
+
+def get_evaluation_service(
+    eval_suite_repository: EvalSuiteRepository = Depends(get_eval_suite_repository),
+    evaluation_run_repository: EvaluationRunRepository = Depends(get_evaluation_run_repository),
+    eval_result_repository: EvalResultRepository = Depends(get_eval_result_repository),
+    prompt_version_repository: PromptVersionRepository = Depends(get_prompt_version_repository),
+    prompt_run_service: PromptRunService = Depends(get_prompt_run_service),
+) -> EvaluationService:
+    return EvaluationService(
+        eval_suite_repository=eval_suite_repository,
+        evaluation_run_repository=evaluation_run_repository,
+        eval_result_repository=eval_result_repository,
+        prompt_version_repository=prompt_version_repository,
+        prompt_run_service=prompt_run_service,
+    )
+
+
 __all__ = [
     "get_adapter_registry",
+    "get_eval_result_repository",
+    "get_eval_suite_repository",
+    "get_eval_suite_service",
+    "get_evaluation_run_repository",
+    "get_evaluation_service",
     "get_model_run_repository",
     "get_output_schema_repository",
     "get_output_schema_service",

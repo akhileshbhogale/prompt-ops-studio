@@ -2,6 +2,9 @@ from abc import ABC, abstractmethod
 from uuid import UUID
 
 from prompt_engineering_system.domain.entities import (
+    EvalResult,
+    EvalSuite,
+    EvaluationRun,
     ModelRun,
     OutputSchema,
     PromptSpec,
@@ -118,4 +121,78 @@ class ModelRunRepository(ABC):
 
     @abstractmethod
     def list_by_prompt_version(self, prompt_version_id: UUID) -> list[ModelRun]:
+        raise NotImplementedError
+
+
+class EvalSuiteRepository(ABC):
+    @abstractmethod
+    def create(
+        self,
+        *,
+        use_case_id: UUID,
+        name: str,
+        dataset_ref: str,
+        cases_json: list[dict[str, object]],
+        metric_defs_json: list[dict[str, object]],
+        judge_config_json: dict[str, object],
+    ) -> EvalSuite:
+        raise NotImplementedError
+
+    @abstractmethod
+    def get_by_id(self, eval_suite_id: UUID) -> EvalSuite | None:
+        raise NotImplementedError
+
+    @abstractmethod
+    def list_by_use_case(self, use_case_id: UUID) -> list[EvalSuite]:
+        raise NotImplementedError
+
+
+class EvaluationRunRepository(ABC):
+    @abstractmethod
+    def create(
+        self,
+        *,
+        eval_suite_id: UUID,
+        prompt_version_id: UUID,
+        status: str,
+        summary_json: dict[str, object],
+    ) -> EvaluationRun:
+        raise NotImplementedError
+
+    @abstractmethod
+    def get_by_id(self, evaluation_run_id: UUID) -> EvaluationRun | None:
+        raise NotImplementedError
+
+    @abstractmethod
+    def list_by_eval_suite(self, eval_suite_id: UUID) -> list[EvaluationRun]:
+        raise NotImplementedError
+
+    @abstractmethod
+    def update_summary(
+        self,
+        *,
+        evaluation_run_id: UUID,
+        status: str,
+        summary_json: dict[str, object],
+    ) -> EvaluationRun | None:
+        raise NotImplementedError
+
+
+class EvalResultRepository(ABC):
+    @abstractmethod
+    def create(
+        self,
+        *,
+        run_id: UUID,
+        evaluation_run_id: UUID | None,
+        metric_name: str,
+        score: float,
+        confidence: float | None,
+        failure_tags: list[str],
+        judge_trace_json: dict[str, object],
+    ) -> EvalResult:
+        raise NotImplementedError
+
+    @abstractmethod
+    def list_by_evaluation_run(self, evaluation_run_id: UUID) -> list[EvalResult]:
         raise NotImplementedError

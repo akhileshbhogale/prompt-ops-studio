@@ -63,3 +63,38 @@ class ModelRun:
     latency_ms: int | None
     cost_usd: float | None
     created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class EvalSuite:
+    id: UUID
+    use_case_id: UUID
+    name: str
+    dataset_ref: str
+    cases_json: list[dict[str, object]]
+    metric_defs_json: list[dict[str, object]]
+    judge_config_json: dict[str, object]
+    created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class EvaluationRun:
+    id: UUID
+    eval_suite_id: UUID
+    prompt_version_id: UUID
+    status: str
+    summary_json: dict[str, object]
+    created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class EvalResult:
+    id: UUID
+    run_id: UUID
+    evaluation_run_id: UUID | None
+    metric_name: str
+    score: float
+    confidence: float | None
+    failure_tags: list[str]
+    judge_trace_json: dict[str, object]
+    created_at: datetime

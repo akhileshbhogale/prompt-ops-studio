@@ -70,6 +70,12 @@ curl http://localhost:8000/health/readyz
 - `POST /prompt-runs/execute`
 - `GET /prompt-runs?prompt_version_id=<uuid>`
 - `GET /prompt-runs/{model_run_id}`
+- `POST /eval-suites`
+- `GET /eval-suites?use_case_id=<uuid>`
+- `GET /eval-suites/{eval_suite_id}`
+- `POST /evaluations/run`
+- `GET /evaluations/{evaluation_run_id}`
+- `GET /evaluations/{evaluation_run_id}/results`
 
 Sample create request:
 

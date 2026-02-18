@@ -1,5 +1,11 @@
 from fastapi import FastAPI
 
+from prompt_engineering_system.interfaces.api.routes.eval_suites import (
+    router as eval_suites_router,
+)
+from prompt_engineering_system.interfaces.api.routes.evaluations import (
+    router as evaluations_router,
+)
 from prompt_engineering_system.interfaces.api.routes.health import router as health_router
 from prompt_engineering_system.interfaces.api.routes.output_schemas import (
     router as output_schemas_router,
@@ -24,6 +30,8 @@ def create_app() -> FastAPI:
         redoc_url="/redoc",
     )
     app.include_router(health_router)
+    app.include_router(eval_suites_router)
+    app.include_router(evaluations_router)
     app.include_router(output_schemas_router)
     app.include_router(prompt_specs_router)
     app.include_router(prompt_runs_router)
