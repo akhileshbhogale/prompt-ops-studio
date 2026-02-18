@@ -1,0 +1,30 @@
+replicaCount: 1
+
+image:
+  repository: prompt-engineering-system
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+service:
+  type: ClusterIP
+  port: 8000
+
+resources: {}
+
+env:
+  APP_ENV: dev
+  APP_NAME: prompt-engineering-system
+  APP_PORT: "8000"
+  DB_PORT: "5432"
+  DB_NAME: prompt_engineering
+  DB_USER: prompt
+  DB_PASSWORD: prompt
+  DB_HOST: ""
+
+postgresql:
+  enabled: true
+  auth:
+    username: prompt
+    password: prompt
+    database: prompt_engineering
+
