@@ -7,6 +7,9 @@ from prompt_engineering_system.interfaces.api.routes.output_schemas import (
 from prompt_engineering_system.interfaces.api.routes.prompt_specs import (
     router as prompt_specs_router,
 )
+from prompt_engineering_system.interfaces.api.routes.prompt_runs import (
+    router as prompt_runs_router,
+)
 from prompt_engineering_system.interfaces.api.routes.prompt_versions import (
     router as prompt_versions_router,
 )
@@ -23,6 +26,7 @@ def create_app() -> FastAPI:
     app.include_router(health_router)
     app.include_router(output_schemas_router)
     app.include_router(prompt_specs_router)
+    app.include_router(prompt_runs_router)
     app.include_router(prompt_versions_router)
     app.include_router(use_cases_router)
     return app

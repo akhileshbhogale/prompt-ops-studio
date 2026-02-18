@@ -9,3 +9,6 @@ class EntityNotFoundError(ApplicationError):
 class ValidationError(ApplicationError):
     """Raised for domain/application validation failures."""
 
+
+class ExternalServiceError(ApplicationError):
+    """Raised when external providers fail."""

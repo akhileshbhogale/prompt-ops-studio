@@ -21,6 +21,11 @@ class Settings(BaseSettings):
     langfuse_secret_key: str | None = Field(default=None, alias="LANGFUSE_SECRET_KEY")
     langfuse_host: str | None = Field(default=None, alias="LANGFUSE_HOST")
 
+    default_model_provider: str = Field(default="mock", alias="DEFAULT_MODEL_PROVIDER")
+    default_model_name: str = Field(default="mock-echo", alias="DEFAULT_MODEL_NAME")
+    model_max_retries: int = Field(default=2, alias="MODEL_MAX_RETRIES")
+    model_timeout_ms: int = Field(default=15000, alias="MODEL_TIMEOUT_MS")
+
     @property
     def sqlalchemy_database_uri(self) -> str:
         return (
@@ -32,4 +37,3 @@ class Settings(BaseSettings):
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
     return Settings()
-

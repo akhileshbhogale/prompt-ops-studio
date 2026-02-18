@@ -1,4 +1,4 @@
-.PHONY: install lint test run compose-up compose-down
+.PHONY: install lint test run compose-up compose-down newman-test newman-report
 
 install:
 	pip install -e .[dev]
@@ -19,3 +19,8 @@ compose-up:
 compose-down:
 	docker compose down -v
 
+newman-test:
+	newman run docs/postman/prompt-engineering-system.postman_collection.json --env-var baseUrl=http://localhost:8000
+
+newman-report:
+	newman run docs/postman/prompt-engineering-system.postman_collection.json --env-var baseUrl=http://localhost:8000 -r cli,htmlextra --reporter-htmlextra-export newman-report.html

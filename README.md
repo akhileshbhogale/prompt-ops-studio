@@ -67,6 +67,9 @@ curl http://localhost:8000/health/readyz
 - `GET /prompt-versions/{prompt_version_id}`
 - `POST /prompt-versions/{prompt_version_id}/render`
 - `POST /prompt-versions/{prompt_version_id}/validate-output`
+- `POST /prompt-runs/execute`
+- `GET /prompt-runs?prompt_version_id=<uuid>`
+- `GET /prompt-runs/{model_run_id}`
 
 Sample create request:
 
@@ -98,6 +101,28 @@ Use external Postgres:
 helm install pes-dev helm/prompt-engineering-system \
   --set postgresql.enabled=false \
   --set env.DB_HOST=my-postgres-host
+```
+
+## API Smoke Test (Newman)
+
+Install Newman:
+
+```bash
+npm install -g newman
+```
+
+Run collection against local app:
+
+```bash
+make newman-test
+```
+
+Windows PowerShell options:
+
+```powershell
+./scripts/newman-test.ps1
+./scripts/newman-test.ps1 -BaseUrl http://localhost:8080
+./scripts/newman-test.ps1 -HtmlReport
 ```
 
 ## Documentation

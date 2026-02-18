@@ -47,3 +47,19 @@ class PromptVersion:
     mutation_metadata: dict[str, object]
     status: str
     created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class ModelRun:
+    id: UUID
+    prompt_version_id: UUID
+    model_provider: str
+    model_name: str
+    params_json: dict[str, object]
+    input_hash: str | None
+    output_text: str | None
+    tokens_in: int | None
+    tokens_out: int | None
+    latency_ms: int | None
+    cost_usd: float | None
+    created_at: datetime

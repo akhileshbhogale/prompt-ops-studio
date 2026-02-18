@@ -1,18 +1,25 @@
+from functools import lru_cache
+
 from fastapi import Depends
 from sqlalchemy.orm import Session
 
 from prompt_engineering_system.application.output_schema_service import OutputSchemaService
+from prompt_engineering_system.application.prompt_run_service import PromptRunService
 from prompt_engineering_system.application.prompt_spec_service import PromptSpecService
 from prompt_engineering_system.application.prompt_version_service import PromptVersionService
 from prompt_engineering_system.application.use_case_service import UseCaseService
+from prompt_engineering_system.core.config import Settings, get_settings
 from prompt_engineering_system.domain.repositories import (
+    ModelRunRepository,
     OutputSchemaRepository,
     PromptSpecRepository,
     PromptVersionRepository,
     UseCaseRepository,
 )
 from prompt_engineering_system.infrastructure.db.session import get_db_session
+from prompt_engineering_system.infrastructure.llm import LLMAdapterRegistry, MockLLMAdapter
 from prompt_engineering_system.infrastructure.repositories import (
+    SQLAlchemyModelRunRepository,
     SQLAlchemyOutputSchemaRepository,
     SQLAlchemyPromptSpecRepository,
     SQLAlchemyPromptVersionRepository,
@@ -48,6 +55,12 @@ def get_prompt_version_repository(
     return SQLAlchemyPromptVersionRepository(db)
 
 
+def get_model_run_repository(
+    db: Session = Depends(get_db_session),
+) -> ModelRunRepository:
+    return SQLAlchemyModelRunRepository(db)
+
+
 def get_output_schema_service(
     repository: OutputSchemaRepository = Depends(get_output_schema_repository),
 ) -> OutputSchemaService:
@@ -78,9 +91,36 @@ def get_prompt_version_service(
     )
 
 
+def get_settings_dependency() -> Settings:
+    return get_settings()
+
+
+@lru_cache(maxsize=1)
+def get_adapter_registry() -> LLMAdapterRegistry:
+    registry = LLMAdapterRegistry()
+    registry.register("mock", MockLLMAdapter())
+    return registry
+
+
+def get_prompt_run_service(
+    model_run_repository: ModelRunRepository = Depends(get_model_run_repository),
+    prompt_version_service: PromptVersionService = Depends(get_prompt_version_service),
+    settings: Settings = Depends(get_settings_dependency),
+) -> PromptRunService:
+    return PromptRunService(
+        model_run_repository=model_run_repository,
+        prompt_version_service=prompt_version_service,
+        adapter_registry=get_adapter_registry(),
+        settings=settings,
+    )
+
+
 __all__ = [
+    "get_adapter_registry",
+    "get_model_run_repository",
     "get_output_schema_repository",
     "get_output_schema_service",
+    "get_prompt_run_service",
     "get_prompt_spec_repository",
     "get_prompt_spec_service",
     "get_prompt_version_repository",

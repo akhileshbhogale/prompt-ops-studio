@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from uuid import UUID
 
 from prompt_engineering_system.domain.entities import (
+    ModelRun,
     OutputSchema,
     PromptSpec,
     PromptVersion,
@@ -90,4 +91,31 @@ class PromptVersionRepository(ABC):
 
     @abstractmethod
     def list_by_prompt_spec(self, prompt_spec_id: UUID) -> list[PromptVersion]:
+        raise NotImplementedError
+
+
+class ModelRunRepository(ABC):
+    @abstractmethod
+    def create(
+        self,
+        *,
+        prompt_version_id: UUID,
+        model_provider: str,
+        model_name: str,
+        params_json: dict[str, object],
+        input_hash: str | None,
+        output_text: str | None,
+        tokens_in: int | None,
+        tokens_out: int | None,
+        latency_ms: int | None,
+        cost_usd: float | None,
+    ) -> ModelRun:
+        raise NotImplementedError
+
+    @abstractmethod
+    def get_by_id(self, model_run_id: UUID) -> ModelRun | None:
+        raise NotImplementedError
+
+    @abstractmethod
+    def list_by_prompt_version(self, prompt_version_id: UUID) -> list[ModelRun]:
         raise NotImplementedError
