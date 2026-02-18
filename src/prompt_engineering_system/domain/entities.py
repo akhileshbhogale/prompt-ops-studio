@@ -14,3 +14,36 @@ class UseCase:
     owner_team: str | None
     created_at: datetime
 
+
+@dataclass(frozen=True, slots=True)
+class OutputSchema:
+    id: UUID
+    name: str
+    version: str
+    schema_json: dict[str, object]
+    created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class PromptSpec:
+    id: UUID
+    use_case_id: UUID
+    schema_id: str | None
+    output_schema_id: UUID | None
+    instruction_blocks: list[dict[str, object]]
+    tool_policy: dict[str, object]
+    rag_policy: dict[str, object]
+    created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class PromptVersion:
+    id: UUID
+    prompt_spec_id: UUID
+    semantic_version: str
+    text_template: str
+    variables: list[str]
+    parent_version_id: UUID | None
+    mutation_metadata: dict[str, object]
+    status: str
+    created_at: datetime
