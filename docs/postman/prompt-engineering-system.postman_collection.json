@@ -577,7 +577,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"use_case_id\": \"{{use_case_id}}\",\n  \"name\": \"baseline-eval-suite\",\n  \"dataset_ref\": \"inline:v1\",\n  \"cases_json\": [\n    {\n      \"inputs\": {\n        \"topic\": \"RAG architecture\",\n        \"audience\": \"platform engineers\"\n      },\n      \"expected_output\": \"rag\"\n    }\n  ],\n  \"metric_defs_json\": [\n    {\n      \"name\": \"contains\",\n      \"terms\": [\"rag\"]\n    },\n    {\n      \"name\": \"length_at_least\",\n      \"min_chars\": 10\n    }\n  ],\n  \"judge_config_json\": {}\n}"
+              "raw": "{\n  \"use_case_id\": \"{{use_case_id}}\",\n  \"name\": \"baseline-eval-suite\",\n  \"dataset_ref\": \"inline:v1\",\n  \"cases_json\": [\n    {\n      \"inputs\": {\n        \"topic\": \"RAG architecture\",\n        \"audience\": \"platform engineers\"\n      },\n      \"expected_output\": \"rag\"\n    }\n  ],\n  \"metric_defs_json\": [\n    {\n      \"name\": \"contains\",\n      \"terms\": [\"rag\"]\n    },\n    {\n      \"name\": \"length_at_least\",\n      \"min_chars\": 10\n    },\n    {\n      \"name\": \"judge_quality_v1\",\n      \"type\": \"llm_judge\",\n      \"rubric\": \"quality_v1\"\n    }\n  ],\n  \"judge_config_json\": {}\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/eval-suites",

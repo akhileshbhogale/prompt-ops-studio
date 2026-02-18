@@ -2,6 +2,7 @@ from collections import defaultdict
 from uuid import UUID
 
 from prompt_engineering_system.application.errors import EntityNotFoundError, ValidationError
+from prompt_engineering_system.application.judge_service import JudgeService
 from prompt_engineering_system.application.prompt_run_service import PromptRunService
 from prompt_engineering_system.domain.entities import EvalResult, EvaluationRun
 from prompt_engineering_system.domain.repositories import (
@@ -21,12 +22,14 @@ class EvaluationService:
         eval_result_repository: EvalResultRepository,
         prompt_version_repository: PromptVersionRepository,
         prompt_run_service: PromptRunService,
+        judge_service: JudgeService,
     ) -> None:
         self._eval_suite_repository = eval_suite_repository
         self._evaluation_run_repository = evaluation_run_repository
         self._eval_result_repository = eval_result_repository
         self._prompt_version_repository = prompt_version_repository
         self._prompt_run_service = prompt_run_service
+        self._judge_service = judge_service
 
     def run_evaluation(
         self,
@@ -71,7 +74,7 @@ class EvaluationService:
 
             for metric_def in metric_defs:
                 metric_name = str(metric_def.get("name", "contains"))
-                score, failures = self._score_metric(
+                score, failures, confidence, judge_trace = self._score_metric(
                     metric_name=metric_name,
                     output_text=output_text,
                     expected_output=expected_output,
@@ -82,9 +85,9 @@ class EvaluationService:
                     evaluation_run_id=evaluation_run.id,
                     metric_name=metric_name,
                     score=score,
-                    confidence=None,
+                    confidence=confidence,
                     failure_tags=failures,
-                    judge_trace_json={},
+                    judge_trace_json=judge_trace,
                 )
                 recorded_results.append(result)
 
@@ -104,24 +107,47 @@ class EvaluationService:
     def list_results(self, evaluation_run_id: UUID) -> list[EvalResult]:
         return self._eval_result_repository.list_by_evaluation_run(evaluation_run_id)
 
-    @staticmethod
     def _score_metric(
+        self,
         *,
         metric_name: str,
         output_text: str,
         expected_output: object,
         metric_def: dict[str, object],
-    ) -> tuple[float, list[str]]:
+    ) -> tuple[float, list[str], float | None, dict[str, object]]:
+        metric_type = str(metric_def.get("type", "deterministic"))
+        if metric_type == "llm_judge" or metric_name.startswith("judge_"):
+            rubric = str(metric_def.get("rubric", metric_name))
+            judge_result = self._judge_service.evaluate(
+                rubric=rubric,
+                input_payload={
+                    "output_text": output_text,
+                    "expected_output": expected_output,
+                    "metric_def": metric_def,
+                },
+            )
+            return (
+                judge_result.score,
+                judge_result.failure_tags,
+                judge_result.confidence,
+                {
+                    "type": "llm_judge",
+                    "rubric": rubric,
+                    "reason": judge_result.reason,
+                    "raw_response": judge_result.raw_response,
+                },
+            )
+
         normalized_output = output_text.lower()
         if metric_name == "exact_match":
             expected = str(expected_output or "")
             score = 1.0 if output_text.strip() == expected.strip() else 0.0
-            return score, [] if score == 1.0 else ["exact_mismatch"]
+            return score, [] if score == 1.0 else ["exact_mismatch"], None, {}
 
         if metric_name == "length_at_least":
             threshold = int(metric_def.get("min_chars", 1))
             score = 1.0 if len(output_text) >= threshold else 0.0
-            return score, [] if score == 1.0 else ["too_short"]
+            return score, [] if score == 1.0 else ["too_short"], None, {}
 
         # default: contains
         terms_raw = metric_def.get("terms")
@@ -130,11 +156,11 @@ class EvaluationService:
         else:
             terms = [str(expected_output).lower()] if expected_output else []
         if not terms:
-            return 0.0, ["no_terms"]
+            return 0.0, ["no_terms"], None, {}
         matched = sum(1 for term in terms if term in normalized_output)
         score = matched / len(terms)
         failures = [] if score == 1.0 else ["missing_terms"]
-        return score, failures
+        return score, failures, None, {}
 
     @staticmethod
     def _build_summary(results: list[EvalResult]) -> dict[str, object]:
@@ -153,4 +179,3 @@ class EvaluationService:
             "overall_score": overall,
             "by_metric": by_metric,
         }
-

@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from prompt_engineering_system.application.output_schema_service import OutputSchemaService
 from prompt_engineering_system.application.eval_suite_service import EvalSuiteService
 from prompt_engineering_system.application.evaluation_service import EvaluationService
+from prompt_engineering_system.application.judge_service import JudgeService
 from prompt_engineering_system.application.prompt_run_service import PromptRunService
 from prompt_engineering_system.application.prompt_spec_service import PromptSpecService
 from prompt_engineering_system.application.prompt_version_service import PromptVersionService
@@ -23,6 +24,10 @@ from prompt_engineering_system.domain.repositories import (
     UseCaseRepository,
 )
 from prompt_engineering_system.infrastructure.db.session import get_db_session
+from prompt_engineering_system.infrastructure.judge import (
+    JudgeAdapterRegistry,
+    MockJudgeAdapter,
+)
 from prompt_engineering_system.infrastructure.llm import LLMAdapterRegistry, MockLLMAdapter
 from prompt_engineering_system.infrastructure.repositories import (
     SQLAlchemyEvalResultRepository,
@@ -130,6 +135,19 @@ def get_adapter_registry() -> LLMAdapterRegistry:
     return registry
 
 
+@lru_cache(maxsize=1)
+def get_judge_registry() -> JudgeAdapterRegistry:
+    registry = JudgeAdapterRegistry()
+    registry.register("mock", MockJudgeAdapter())
+    return registry
+
+
+def get_judge_service(
+    settings: Settings = Depends(get_settings_dependency),
+) -> JudgeService:
+    return JudgeService(registry=get_judge_registry(), settings=settings)
+
+
 def get_prompt_run_service(
     model_run_repository: ModelRunRepository = Depends(get_model_run_repository),
     prompt_version_service: PromptVersionService = Depends(get_prompt_version_service),
@@ -159,6 +177,7 @@ def get_evaluation_service(
     eval_result_repository: EvalResultRepository = Depends(get_eval_result_repository),
     prompt_version_repository: PromptVersionRepository = Depends(get_prompt_version_repository),
     prompt_run_service: PromptRunService = Depends(get_prompt_run_service),
+    judge_service: JudgeService = Depends(get_judge_service),
 ) -> EvaluationService:
     return EvaluationService(
         eval_suite_repository=eval_suite_repository,
@@ -166,6 +185,7 @@ def get_evaluation_service(
         eval_result_repository=eval_result_repository,
         prompt_version_repository=prompt_version_repository,
         prompt_run_service=prompt_run_service,
+        judge_service=judge_service,
     )
 
 
@@ -211,6 +231,8 @@ __all__ = [
     "get_evaluation_run_repository",
     "get_evaluation_service",
     "get_generate_prompt_graph",
+    "get_judge_registry",
+    "get_judge_service",
     "get_model_run_repository",
     "get_optimize_prompt_graph",
     "get_output_schema_repository",

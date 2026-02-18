@@ -2,6 +2,7 @@
 
 from prompt_engineering_system.application.eval_suite_service import EvalSuiteService
 from prompt_engineering_system.application.evaluation_service import EvaluationService
+from prompt_engineering_system.application.judge_service import JudgeService
 from prompt_engineering_system.application.output_schema_service import OutputSchemaService
 from prompt_engineering_system.application.prompt_run_service import PromptRunService
 from prompt_engineering_system.application.prompt_spec_service import PromptSpecService
@@ -12,6 +13,7 @@ from prompt_engineering_system.application.use_case_service import UseCaseServic
 __all__ = [
     "EvalSuiteService",
     "EvaluationService",
+    "JudgeService",
     "OutputSchemaService",
     "PromptRunService",
     "PromptSpecService",

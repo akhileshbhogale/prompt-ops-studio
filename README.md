@@ -96,6 +96,12 @@ curl -X POST http://localhost:8000/use-cases \
 
 Prompt template placeholders use `{{variable_name}}` syntax.
 
+Evaluation supports deterministic metrics and LLM-as-judge metrics. Example judge metric definition:
+
+```json
+{"name":"judge_quality_v1","type":"llm_judge","rubric":"quality_v1"}
+```
+
 ## Helm (Dev)
 
 ```bash

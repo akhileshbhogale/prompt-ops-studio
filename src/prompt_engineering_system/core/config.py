@@ -26,6 +26,10 @@ class Settings(BaseSettings):
     model_max_retries: int = Field(default=2, alias="MODEL_MAX_RETRIES")
     model_timeout_ms: int = Field(default=15000, alias="MODEL_TIMEOUT_MS")
 
+    default_judge_provider: str = Field(default="mock", alias="DEFAULT_JUDGE_PROVIDER")
+    default_judge_model: str = Field(default="mock-judge-v1", alias="DEFAULT_JUDGE_MODEL")
+    judge_timeout_ms: int = Field(default=15000, alias="JUDGE_TIMEOUT_MS")
+
     @property
     def sqlalchemy_database_uri(self) -> str:
         return (
