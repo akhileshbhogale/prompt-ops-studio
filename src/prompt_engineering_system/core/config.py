@@ -1,0 +1,35 @@
+from functools import lru_cache
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    app_env: str = Field(default="dev", alias="APP_ENV")
+    app_name: str = Field(default="prompt-engineering-system", alias="APP_NAME")
+    app_port: int = Field(default=8000, alias="APP_PORT")
+
+    db_host: str = Field(default="localhost", alias="DB_HOST")
+    db_port: int = Field(default=5432, alias="DB_PORT")
+    db_name: str = Field(default="prompt_engineering", alias="DB_NAME")
+    db_user: str = Field(default="prompt", alias="DB_USER")
+    db_password: str = Field(default="prompt", alias="DB_PASSWORD")
+
+    langfuse_public_key: str | None = Field(default=None, alias="LANGFUSE_PUBLIC_KEY")
+    langfuse_secret_key: str | None = Field(default=None, alias="LANGFUSE_SECRET_KEY")
+    langfuse_host: str | None = Field(default=None, alias="LANGFUSE_HOST")
+
+    @property
+    def sqlalchemy_database_uri(self) -> str:
+        return (
+            f"postgresql+psycopg://{self.db_user}:{self.db_password}"
+            f"@{self.db_host}:{self.db_port}/{self.db_name}"
+        )
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    return Settings()
+
