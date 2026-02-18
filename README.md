@@ -56,6 +56,17 @@ curl http://localhost:8000/health/readyz
 - `POST /use-cases`
 - `GET /use-cases`
 - `GET /use-cases/{use_case_id}`
+- `POST /output-schemas`
+- `GET /output-schemas`
+- `GET /output-schemas/{output_schema_id}`
+- `POST /prompt-specs`
+- `GET /prompt-specs?use_case_id=<uuid>`
+- `GET /prompt-specs/{prompt_spec_id}`
+- `POST /prompt-versions`
+- `GET /prompt-versions?prompt_spec_id=<uuid>`
+- `GET /prompt-versions/{prompt_version_id}`
+- `POST /prompt-versions/{prompt_version_id}/render`
+- `POST /prompt-versions/{prompt_version_id}/validate-output`
 
 Sample create request:
 
@@ -71,6 +82,8 @@ curl -X POST http://localhost:8000/use-cases \
     "owner_team": "ai-platform"
   }'
 ```
+
+Prompt template placeholders use `{{variable_name}}` syntax.
 
 ## Helm (Dev)
 

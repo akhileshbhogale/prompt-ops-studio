@@ -1,0 +1,485 @@
+{
+  "info": {
+    "_postman_id": "d8bc2e53-15f4-4e39-aac2-f35f8de0f6b8",
+    "name": "Prompt Engineering System API",
+    "description": "Collection for testing core APIs: health, use-cases, output-schemas, prompt-specs, prompt-versions, rendering, and structured output validation.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Livez",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health/livez",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health",
+                "livez"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Readyz",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health/readyz",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health",
+                "readyz"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Use Cases",
+      "item": [
+        {
+          "name": "Create Use Case",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status is 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "var json = pm.response.json();",
+                  "if (json && json.id) {",
+                  "  pm.collectionVariables.set('use_case_id', json.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Research Summarization\",\n  \"domain\": \"research\",\n  \"objective\": \"Summarize technical papers with citations\",\n  \"constraints_json\": {\"max_tokens\": 600},\n  \"risk_tier\": \"medium\",\n  \"owner_team\": \"ai-platform\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/use-cases",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "use-cases"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Use Cases",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/use-cases",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "use-cases"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Use Case",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/use-cases/{{use_case_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "use-cases",
+                "{{use_case_id}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Output Schemas",
+      "item": [
+        {
+          "name": "Create Output Schema",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status is 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "var json = pm.response.json();",
+                  "if (json && json.id) {",
+                  "  pm.collectionVariables.set('output_schema_id', json.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"summary_contract\",\n  \"version\": \"1.0.0\",\n  \"schema_json\": {\n    \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n    \"type\": \"object\",\n    \"properties\": {\n      \"summary\": {\"type\": \"string\"},\n      \"keywords\": {\n        \"type\": \"array\",\n        \"items\": {\"type\": \"string\"}\n      }\n    },\n    \"required\": [\"summary\"],\n    \"additionalProperties\": false\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/output-schemas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "output-schemas"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Output Schemas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/output-schemas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "output-schemas"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Output Schema",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/output-schemas/{{output_schema_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "output-schemas",
+                "{{output_schema_id}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Prompt Specs",
+      "item": [
+        {
+          "name": "Create Prompt Spec",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status is 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "var json = pm.response.json();",
+                  "if (json && json.id) {",
+                  "  pm.collectionVariables.set('prompt_spec_id', json.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"use_case_id\": \"{{use_case_id}}\",\n  \"schema_id\": \"summary_v1\",\n  \"output_schema_id\": \"{{output_schema_id}}\",\n  \"instruction_blocks\": [\n    {\"role\": \"system\", \"content\": \"You are a concise research assistant.\"},\n    {\"role\": \"user\", \"content\": \"Summarize {{topic}} for {{audience}}.\"}\n  ],\n  \"tool_policy\": {\"allow_tools\": false},\n  \"rag_policy\": {\"enabled\": false}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/prompt-specs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "prompt-specs"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Prompt Specs by Use Case",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/prompt-specs?use_case_id={{use_case_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "prompt-specs"
+              ],
+              "query": [
+                {
+                  "key": "use_case_id",
+                  "value": "{{use_case_id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Prompt Spec",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/prompt-specs/{{prompt_spec_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "prompt-specs",
+                "{{prompt_spec_id}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Prompt Versions",
+      "item": [
+        {
+          "name": "Create Prompt Version",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status is 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "var json = pm.response.json();",
+                  "if (json && json.id) {",
+                  "  pm.collectionVariables.set('prompt_version_id', json.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prompt_spec_id\": \"{{prompt_spec_id}}\",\n  \"semantic_version\": \"1.0.0\",\n  \"text_template\": \"Summarize {{topic}} for {{audience}} in 5 bullet points.\",\n  \"variables\": [\"topic\", \"audience\"],\n  \"mutation_metadata\": {\"source\": \"manual\"},\n  \"status\": \"draft\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/prompt-versions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "prompt-versions"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Prompt Versions by Spec",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/prompt-versions?prompt_spec_id={{prompt_spec_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "prompt-versions"
+              ],
+              "query": [
+                {
+                  "key": "prompt_spec_id",
+                  "value": "{{prompt_spec_id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Prompt Version",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/prompt-versions/{{prompt_version_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "prompt-versions",
+                "{{prompt_version_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Render Prompt",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"inputs\": {\n    \"topic\": \"RAG architecture\",\n    \"audience\": \"platform engineers\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/prompt-versions/{{prompt_version_id}}/render",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "prompt-versions",
+                "{{prompt_version_id}}",
+                "render"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Validate Structured Output (Valid)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"output_payload\": {\n    \"summary\": \"RAG combines retrieval and generation.\",\n    \"keywords\": [\"retrieval\", \"generation\"]\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/prompt-versions/{{prompt_version_id}}/validate-output",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "prompt-versions",
+                "{{prompt_version_id}}",
+                "validate-output"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Validate Structured Output (Invalid)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"output_payload\": {\n    \"keywords\": [\"missing required summary\"]\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/prompt-versions/{{prompt_version_id}}/validate-output",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "prompt-versions",
+                "{{prompt_version_id}}",
+                "validate-output"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "use_case_id",
+      "value": ""
+    },
+    {
+      "key": "output_schema_id",
+      "value": ""
+    },
+    {
+      "key": "prompt_spec_id",
+      "value": ""
+    },
+    {
+      "key": "prompt_version_id",
+      "value": ""
+    }
+  ]
+}
+
