@@ -1,0 +1,105 @@
+# Prompt Engineering System
+
+Model-agnostic Prompt Engineering System for generating, evaluating, and optimizing prompts with observability and versioned workflows.
+
+Stack:
+
+- Python + FastAPI
+- LangChain + LangGraph
+- Langfuse
+- PostgreSQL + Flyway
+- Docker Compose + Dev Containers
+- Helm
+
+## Why This Project
+
+This repository provides an opinionated, open architecture for:
+
+- prompt generation from use-case intents
+- iterative prompt optimization and evaluation
+- experiment tracking and prompt version lineage
+- human-in-the-loop refinement workflows
+
+## Repository Layout
+
+```text
+src/prompt_engineering_system/   # Application source
+flyway/                          # SQL migrations
+helm/prompt-engineering-system/  # Helm chart
+docs/                            # Architecture and roadmap docs
+tests/                           # Automated tests
+```
+
+## Quickstart (Local)
+
+1. Copy env values:
+
+```bash
+cp .env.example .env
+```
+
+2. Start services:
+
+```bash
+docker compose up --build
+```
+
+3. Verify health:
+
+```bash
+curl http://localhost:8000/health/livez
+curl http://localhost:8000/health/readyz
+```
+
+## API (Prototype, Unversioned)
+
+- `POST /use-cases`
+- `GET /use-cases`
+- `GET /use-cases/{use_case_id}`
+
+Sample create request:
+
+```bash
+curl -X POST http://localhost:8000/use-cases \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Research Summarization",
+    "domain": "research",
+    "objective": "Summarize technical papers with citations",
+    "constraints_json": {"max_tokens": 600},
+    "risk_tier": "medium",
+    "owner_team": "ai-platform"
+  }'
+```
+
+## Helm (Dev)
+
+```bash
+helm dependency update helm/prompt-engineering-system
+helm install pes-dev helm/prompt-engineering-system
+```
+
+Use external Postgres:
+
+```bash
+helm install pes-dev helm/prompt-engineering-system \
+  --set postgresql.enabled=false \
+  --set env.DB_HOST=my-postgres-host
+```
+
+## Documentation
+
+- Architecture: `docs/ARCHITECTURE.md`
+- Roadmap: `docs/ROADMAP.md`
+- Docs index: `docs/README.md`
+- Contributing guide: `CONTRIBUTING.md`
+- Code of conduct: `CODE_OF_CONDUCT.md`
+- Security policy: `SECURITY.md`
+
+## Contributing
+
+Contributions are welcome. Start with `CONTRIBUTING.md` for setup, branch strategy, quality checks, and PR expectations.
+
+## Development Environment Note
+
+Dependencies should be installed inside the containerized environment; avoid mounting a host `.venv` into dev containers.

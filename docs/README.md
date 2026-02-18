@@ -1,0 +1,11 @@
+# Docs Index
+
+- `ARCHITECTURE.md`: system architecture, runtime components, and design decisions
+- `ROADMAP.md`: milestones and contribution priorities
+
+Repository-level docs:
+
+- `README.md`: project overview and setup
+- `CONTRIBUTING.md`: development and PR guidelines
+- `CODE_OF_CONDUCT.md`: community standards
+- `SECURITY.md`: vulnerability reporting process
