@@ -9,6 +9,7 @@ from prompt_engineering_system.application.evaluation_service import EvaluationS
 from prompt_engineering_system.application.prompt_run_service import PromptRunService
 from prompt_engineering_system.application.prompt_spec_service import PromptSpecService
 from prompt_engineering_system.application.prompt_version_service import PromptVersionService
+from prompt_engineering_system.application.prompt_workflow_service import PromptWorkflowService
 from prompt_engineering_system.application.use_case_service import UseCaseService
 from prompt_engineering_system.core.config import Settings, get_settings
 from prompt_engineering_system.domain.repositories import (
@@ -33,6 +34,7 @@ from prompt_engineering_system.infrastructure.repositories import (
     SQLAlchemyPromptVersionRepository,
     SQLAlchemyUseCaseRepository,
 )
+from prompt_engineering_system.workflows import GeneratePromptGraph, OptimizePromptGraph
 
 
 def get_use_case_repository(db: Session = Depends(get_db_session)) -> UseCaseRepository:
@@ -167,6 +169,40 @@ def get_evaluation_service(
     )
 
 
+def get_generate_prompt_graph(
+    use_case_repository: UseCaseRepository = Depends(get_use_case_repository),
+    prompt_spec_service: PromptSpecService = Depends(get_prompt_spec_service),
+    prompt_version_service: PromptVersionService = Depends(get_prompt_version_service),
+) -> GeneratePromptGraph:
+    return GeneratePromptGraph(
+        use_case_repository=use_case_repository,
+        prompt_spec_service=prompt_spec_service,
+        prompt_version_service=prompt_version_service,
+    )
+
+
+def get_optimize_prompt_graph(
+    prompt_spec_service: PromptSpecService = Depends(get_prompt_spec_service),
+    prompt_version_service: PromptVersionService = Depends(get_prompt_version_service),
+    evaluation_service: EvaluationService = Depends(get_evaluation_service),
+) -> OptimizePromptGraph:
+    return OptimizePromptGraph(
+        prompt_spec_service=prompt_spec_service,
+        prompt_version_service=prompt_version_service,
+        evaluation_service=evaluation_service,
+    )
+
+
+def get_prompt_workflow_service(
+    generate_prompt_graph: GeneratePromptGraph = Depends(get_generate_prompt_graph),
+    optimize_prompt_graph: OptimizePromptGraph = Depends(get_optimize_prompt_graph),
+) -> PromptWorkflowService:
+    return PromptWorkflowService(
+        generate_prompt_graph=generate_prompt_graph,
+        optimize_prompt_graph=optimize_prompt_graph,
+    )
+
+
 __all__ = [
     "get_adapter_registry",
     "get_eval_result_repository",
@@ -174,12 +210,15 @@ __all__ = [
     "get_eval_suite_service",
     "get_evaluation_run_repository",
     "get_evaluation_service",
+    "get_generate_prompt_graph",
     "get_model_run_repository",
+    "get_optimize_prompt_graph",
     "get_output_schema_repository",
     "get_output_schema_service",
     "get_prompt_run_service",
     "get_prompt_spec_repository",
     "get_prompt_spec_service",
+    "get_prompt_workflow_service",
     "get_prompt_version_repository",
     "get_prompt_version_service",
     "get_use_case_repository",

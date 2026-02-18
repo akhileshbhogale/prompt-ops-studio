@@ -76,6 +76,8 @@ curl http://localhost:8000/health/readyz
 - `POST /evaluations/run`
 - `GET /evaluations/{evaluation_run_id}`
 - `GET /evaluations/{evaluation_run_id}/results`
+- `POST /workflows/generate-prompt`
+- `POST /workflows/optimize-prompt`
 
 Sample create request:
 

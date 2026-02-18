@@ -691,6 +691,83 @@
           }
         }
       ]
+    },
+    {
+      "name": "Workflows",
+      "item": [
+        {
+          "name": "Generate Prompt Workflow",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status is 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "var json = pm.response.json();",
+                  "if (json && json.prompt_spec_id) {",
+                  "  pm.collectionVariables.set('prompt_spec_id', json.prompt_spec_id);",
+                  "}",
+                  "if (json && json.prompt_version_id) {",
+                  "  pm.collectionVariables.set('prompt_version_id', json.prompt_version_id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"use_case_id\": \"{{use_case_id}}\",\n  \"schema_id\": \"workflow-generated\",\n  \"output_schema_id\": \"{{output_schema_id}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/workflows/generate-prompt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "workflows",
+                "generate-prompt"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Optimize Prompt Workflow",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prompt_spec_id\": \"{{prompt_spec_id}}\",\n  \"eval_suite_id\": \"{{eval_suite_id}}\",\n  \"candidate_count\": 2,\n  \"min_overall_score\": 0.5,\n  \"model_provider\": \"mock\",\n  \"model_name\": \"mock-echo\",\n  \"params_json\": {}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/workflows/optimize-prompt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "workflows",
+                "optimize-prompt"
+              ]
+            }
+          }
+        }
+      ]
     }
   ],
   "variable": [

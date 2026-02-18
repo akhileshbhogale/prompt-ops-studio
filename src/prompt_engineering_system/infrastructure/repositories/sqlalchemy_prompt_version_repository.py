@@ -65,3 +65,25 @@ class SQLAlchemyPromptVersionRepository(PromptVersionRepository):
         )
         results = self._session.execute(stmt).scalars().all()
         return [_to_entity(item) for item in results]
+
+    def get_latest_by_prompt_spec(self, prompt_spec_id: UUID) -> PromptVersion | None:
+        stmt = (
+            select(PromptVersionModel)
+            .where(PromptVersionModel.prompt_spec_id == prompt_spec_id)
+            .order_by(PromptVersionModel.created_at.desc())
+            .limit(1)
+        )
+        model = self._session.execute(stmt).scalars().first()
+        if model is None:
+            return None
+        return _to_entity(model)
+
+    def update_status(self, *, prompt_version_id: UUID, status: str) -> PromptVersion | None:
+        model = self._session.get(PromptVersionModel, prompt_version_id)
+        if model is None:
+            return None
+        model.status = status
+        self._session.add(model)
+        self._session.commit()
+        self._session.refresh(model)
+        return _to_entity(model)

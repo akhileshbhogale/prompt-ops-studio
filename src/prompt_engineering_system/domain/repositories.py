@@ -96,6 +96,14 @@ class PromptVersionRepository(ABC):
     def list_by_prompt_spec(self, prompt_spec_id: UUID) -> list[PromptVersion]:
         raise NotImplementedError
 
+    @abstractmethod
+    def get_latest_by_prompt_spec(self, prompt_spec_id: UUID) -> PromptVersion | None:
+        raise NotImplementedError
+
+    @abstractmethod
+    def update_status(self, *, prompt_version_id: UUID, status: str) -> PromptVersion | None:
+        raise NotImplementedError
+
 
 class ModelRunRepository(ABC):
     @abstractmethod

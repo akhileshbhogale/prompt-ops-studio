@@ -20,6 +20,7 @@ from prompt_engineering_system.interfaces.api.routes.prompt_versions import (
     router as prompt_versions_router,
 )
 from prompt_engineering_system.interfaces.api.routes.use_cases import router as use_cases_router
+from prompt_engineering_system.interfaces.api.routes.workflows import router as workflows_router
 
 
 def create_app() -> FastAPI:
@@ -37,6 +38,7 @@ def create_app() -> FastAPI:
     app.include_router(prompt_runs_router)
     app.include_router(prompt_versions_router)
     app.include_router(use_cases_router)
+    app.include_router(workflows_router)
     return app
 
 

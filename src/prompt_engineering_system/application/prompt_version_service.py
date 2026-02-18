@@ -65,6 +65,23 @@ class PromptVersionService:
     def list_prompt_versions(self, prompt_spec_id: UUID) -> list[PromptVersion]:
         return self._prompt_version_repository.list_by_prompt_spec(prompt_spec_id)
 
+    def get_latest_prompt_version(self, prompt_spec_id: UUID) -> PromptVersion | None:
+        return self._prompt_version_repository.get_latest_by_prompt_spec(prompt_spec_id)
+
+    def update_prompt_version_status(
+        self,
+        *,
+        prompt_version_id: UUID,
+        status: str,
+    ) -> PromptVersion:
+        updated = self._prompt_version_repository.update_status(
+            prompt_version_id=prompt_version_id,
+            status=status,
+        )
+        if updated is None:
+            raise EntityNotFoundError("Prompt version not found")
+        return updated
+
     def render_prompt(self, *, prompt_version_id: UUID, inputs: dict[str, object]) -> str:
         version = self._prompt_version_repository.get_by_id(prompt_version_id)
         if version is None:
