@@ -34,11 +34,11 @@ services:
     volumes:
       - ./flyway/sql:/flyway/sql
 
-  app:
+  backend:
     build:
-      context: .
+      context: ./backend
       dockerfile: Dockerfile
-    container_name: pes-app
+    container_name: pes-backend
     depends_on:
       postgres:
         condition: service_healthy
@@ -50,6 +50,16 @@ services:
       - "8000:8000"
     restart: unless-stopped
 
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: pes-frontend
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+
 volumes:
   postgres_data:
-

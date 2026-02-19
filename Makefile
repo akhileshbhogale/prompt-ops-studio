@@ -1,17 +1,21 @@
 .PHONY: install lint test run compose-up compose-down newman-test newman-report
 
 install:
-	pip install -e .[dev]
+	pip install -e backend/[dev]
+	cd frontend && npm install
 
 lint:
-	ruff check src tests
-	mypy src
+	ruff check backend/src backend/tests
+	mypy backend/src
 
 test:
-	pytest -q
+	pytest -q backend/tests
 
 run:
-	uvicorn prompt_engineering_system.main:app --host 0.0.0.0 --port 8000 --reload
+	uvicorn prompt_engineering_system.main:app --host 0.0.0.0 --port 8000 --reload --app-dir backend/src
+
+run-frontend:
+	cd frontend && npm run dev
 
 compose-up:
 	docker compose up --build

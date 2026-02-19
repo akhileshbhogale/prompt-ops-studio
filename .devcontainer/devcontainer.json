@@ -1,17 +1,17 @@
 {
   "name": "prompt-engineering-system",
   "dockerComposeFile": "../docker-compose.yml",
-  "service": "app",
-  "workspaceFolder": "/app",
+  "service": "backend",
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
   "customizations": {
     "vscode": {
       "extensions": [
         "ms-python.python",
         "ms-python.vscode-pylance",
-        "charliermarsh.ruff"
+        "charliermarsh.ruff",
+        "dbaeumer.vscode-eslint"
       ]
     }
   },
-  "postCreateCommand": "pip install --no-cache-dir -e .[dev]"
+  "postCreateCommand": "pip install --no-cache-dir -e backend/[dev] && cd frontend && npm install"
 }
-
