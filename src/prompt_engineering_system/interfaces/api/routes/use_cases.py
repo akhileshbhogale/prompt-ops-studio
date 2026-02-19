@@ -2,11 +2,17 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
+from prompt_engineering_system.application.errors import EntityNotFoundError
 from prompt_engineering_system.application.use_case_service import UseCaseService
-from prompt_engineering_system.interfaces.api.deps import get_use_case_service
+from prompt_engineering_system.application.workspace_service import WorkspaceService
+from prompt_engineering_system.interfaces.api.deps import (
+    get_use_case_service,
+    get_workspace_service,
+)
 from prompt_engineering_system.interfaces.api.schemas.use_case import (
     CreateUseCaseRequest,
     UseCaseResponse,
+    WorkspaceSnapshotResponse,
 )
 
 router = APIRouter(prefix="/use-cases", tags=["use-cases"])
@@ -46,3 +52,14 @@ def get_use_case(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Use case not found")
     return UseCaseResponse.model_validate(item)
 
+
+@router.get("/{use_case_id}/workspace", response_model=WorkspaceSnapshotResponse)
+def get_workspace(
+    use_case_id: UUID,
+    service: WorkspaceService = Depends(get_workspace_service),
+) -> WorkspaceSnapshotResponse:
+    try:
+        workspace = service.get_workspace(use_case_id)
+    except EntityNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    return WorkspaceSnapshotResponse.model_validate(workspace)

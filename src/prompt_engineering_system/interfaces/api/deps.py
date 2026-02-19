@@ -6,17 +6,21 @@ from sqlalchemy.orm import Session
 from prompt_engineering_system.application.output_schema_service import OutputSchemaService
 from prompt_engineering_system.application.eval_suite_service import EvalSuiteService
 from prompt_engineering_system.application.evaluation_service import EvaluationService
+from prompt_engineering_system.application.feedback_service import FeedbackService
+from prompt_engineering_system.application.hitl_service import HITLService
 from prompt_engineering_system.application.judge_service import JudgeService
 from prompt_engineering_system.application.prompt_run_service import PromptRunService
 from prompt_engineering_system.application.prompt_spec_service import PromptSpecService
 from prompt_engineering_system.application.prompt_version_service import PromptVersionService
 from prompt_engineering_system.application.prompt_workflow_service import PromptWorkflowService
 from prompt_engineering_system.application.use_case_service import UseCaseService
+from prompt_engineering_system.application.workspace_service import WorkspaceService
 from prompt_engineering_system.core.config import Settings, get_settings
 from prompt_engineering_system.domain.repositories import (
     EvalResultRepository,
     EvalSuiteRepository,
     EvaluationRunRepository,
+    FeedbackEventRepository,
     ModelRunRepository,
     OutputSchemaRepository,
     PromptSpecRepository,
@@ -33,6 +37,7 @@ from prompt_engineering_system.infrastructure.repositories import (
     SQLAlchemyEvalResultRepository,
     SQLAlchemyEvalSuiteRepository,
     SQLAlchemyEvaluationRunRepository,
+    SQLAlchemyFeedbackEventRepository,
     SQLAlchemyModelRunRepository,
     SQLAlchemyOutputSchemaRepository,
     SQLAlchemyPromptSpecRepository,
@@ -92,6 +97,32 @@ def get_eval_result_repository(
     db: Session = Depends(get_db_session),
 ) -> EvalResultRepository:
     return SQLAlchemyEvalResultRepository(db)
+
+
+def get_feedback_event_repository(
+    db: Session = Depends(get_db_session),
+) -> FeedbackEventRepository:
+    return SQLAlchemyFeedbackEventRepository(db)
+
+
+def get_workspace_service(
+    use_case_repository: UseCaseRepository = Depends(get_use_case_repository),
+    prompt_spec_repository: PromptSpecRepository = Depends(get_prompt_spec_repository),
+    prompt_version_repository: PromptVersionRepository = Depends(get_prompt_version_repository),
+    model_run_repository: ModelRunRepository = Depends(get_model_run_repository),
+    eval_suite_repository: EvalSuiteRepository = Depends(get_eval_suite_repository),
+    evaluation_run_repository: EvaluationRunRepository = Depends(get_evaluation_run_repository),
+    feedback_repository: FeedbackEventRepository = Depends(get_feedback_event_repository),
+) -> WorkspaceService:
+    return WorkspaceService(
+        use_case_repository=use_case_repository,
+        prompt_spec_repository=prompt_spec_repository,
+        prompt_version_repository=prompt_version_repository,
+        model_run_repository=model_run_repository,
+        eval_suite_repository=eval_suite_repository,
+        evaluation_run_repository=evaluation_run_repository,
+        feedback_repository=feedback_repository,
+    )
 
 
 def get_output_schema_service(
@@ -161,6 +192,16 @@ def get_prompt_run_service(
     )
 
 
+def get_feedback_service(
+    feedback_repository: FeedbackEventRepository = Depends(get_feedback_event_repository),
+    model_run_repository: ModelRunRepository = Depends(get_model_run_repository),
+) -> FeedbackService:
+    return FeedbackService(
+        feedback_repository=feedback_repository,
+        model_run_repository=model_run_repository,
+    )
+
+
 def get_eval_suite_service(
     eval_suite_repository: EvalSuiteRepository = Depends(get_eval_suite_repository),
     use_case_repository: UseCaseRepository = Depends(get_use_case_repository),
@@ -223,14 +264,27 @@ def get_prompt_workflow_service(
     )
 
 
+def get_hitl_service(
+    feedback_service: FeedbackService = Depends(get_feedback_service),
+    prompt_workflow_service: PromptWorkflowService = Depends(get_prompt_workflow_service),
+) -> HITLService:
+    return HITLService(
+        feedback_service=feedback_service,
+        prompt_workflow_service=prompt_workflow_service,
+    )
+
+
 __all__ = [
     "get_adapter_registry",
+    "get_feedback_event_repository",
+    "get_feedback_service",
     "get_eval_result_repository",
     "get_eval_suite_repository",
     "get_eval_suite_service",
     "get_evaluation_run_repository",
     "get_evaluation_service",
     "get_generate_prompt_graph",
+    "get_hitl_service",
     "get_judge_registry",
     "get_judge_service",
     "get_model_run_repository",
@@ -245,4 +299,5 @@ __all__ = [
     "get_prompt_version_service",
     "get_use_case_repository",
     "get_use_case_service",
+    "get_workspace_service",
 ]

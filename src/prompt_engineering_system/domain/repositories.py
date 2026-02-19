@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from abc import ABC, abstractmethod
 from uuid import UUID
 
@@ -5,10 +7,12 @@ from prompt_engineering_system.domain.entities import (
     EvalResult,
     EvalSuite,
     EvaluationRun,
+    FeedbackEvent,
     ModelRun,
     OutputSchema,
     PromptSpec,
     PromptVersion,
+    ReviewQueueItem,
     UseCase,
 )
 
@@ -114,6 +118,7 @@ class ModelRunRepository(ABC):
         model_provider: str,
         model_name: str,
         params_json: dict[str, object],
+        input_payload_json: dict[str, object],
         input_hash: str | None,
         output_text: str | None,
         tokens_in: int | None,
@@ -203,4 +208,40 @@ class EvalResultRepository(ABC):
 
     @abstractmethod
     def list_by_evaluation_run(self, evaluation_run_id: UUID) -> list[EvalResult]:
+        raise NotImplementedError
+
+
+class FeedbackEventRepository(ABC):
+    @abstractmethod
+    def create(
+        self,
+        *,
+        run_id: UUID | None,
+        user_id: str | None,
+        rating: int | None,
+        edit_distance: float | None,
+        correction_text: str | None,
+        decision: str | None,
+        context_json: dict[str, object],
+    ) -> FeedbackEvent:
+        raise NotImplementedError
+
+    @abstractmethod
+    def get_by_id(self, feedback_event_id: UUID) -> FeedbackEvent | None:
+        raise NotImplementedError
+
+    @abstractmethod
+    def list(
+        self,
+        *,
+        run_id: UUID | None,
+        prompt_version_id: UUID | None,
+        prompt_spec_id: UUID | None,
+        decision: str | None,
+        limit: int,
+    ) -> list[FeedbackEvent]:
+        raise NotImplementedError
+
+    @abstractmethod
+    def list_review_queue(self, *, min_score: float, limit: int) -> list[ReviewQueueItem]:
         raise NotImplementedError

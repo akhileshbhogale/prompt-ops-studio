@@ -20,6 +20,7 @@ class PromptRunResponse(BaseModel):
     model_provider: str
     model_name: str
     params_json: dict[str, object]
+    input_payload_json: dict[str, object]
     input_hash: str | None
     output_text: str | None
     tokens_in: int | None
@@ -27,4 +28,3 @@ class PromptRunResponse(BaseModel):
     latency_ms: int | None
     cost_usd: float | None
     created_at: datetime
-

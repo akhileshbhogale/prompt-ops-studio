@@ -56,6 +56,7 @@ curl http://localhost:8000/health/readyz
 - `POST /use-cases`
 - `GET /use-cases`
 - `GET /use-cases/{use_case_id}`
+- `GET /use-cases/{use_case_id}/workspace`
 - `POST /output-schemas`
 - `GET /output-schemas`
 - `GET /output-schemas/{output_schema_id}`
@@ -65,6 +66,7 @@ curl http://localhost:8000/health/readyz
 - `POST /prompt-versions`
 - `GET /prompt-versions?prompt_spec_id=<uuid>`
 - `GET /prompt-versions/{prompt_version_id}`
+- `PATCH /prompt-versions/{prompt_version_id}/status`
 - `POST /prompt-versions/{prompt_version_id}/render`
 - `POST /prompt-versions/{prompt_version_id}/validate-output`
 - `POST /prompt-runs/execute`
@@ -76,6 +78,11 @@ curl http://localhost:8000/health/readyz
 - `POST /evaluations/run`
 - `GET /evaluations/{evaluation_run_id}`
 - `GET /evaluations/{evaluation_run_id}/results`
+- `POST /feedback-events`
+- `GET /feedback-events`
+- `GET /feedback-events/{feedback_event_id}`
+- `GET /hitl/review-queue`
+- `POST /hitl/optimize-from-feedback`
 - `POST /workflows/generate-prompt`
 - `POST /workflows/optimize-prompt`
 
@@ -139,8 +146,25 @@ Windows PowerShell options:
 ./scripts/newman-test.ps1 -HtmlReport
 ```
 
+## Interactive Wireframes (API-Backed Demo)
+
+1. Start API services:
+
+```bash
+docker compose up --build
+```
+
+2. Start static server for wireframes:
+
+```bash
+python -m http.server 8081
+```
+
+3. Open `http://localhost:8081/docs/wireframes/index.html` and walk through pages 1 -> 4.
+
 ## Documentation
 
+- MVP workflows (start here): `docs/MVP_WORKFLOWS.md`
 - Architecture: `docs/ARCHITECTURE.md`
 - Roadmap: `docs/ROADMAP.md`
 - Docs index: `docs/README.md`

@@ -15,6 +15,7 @@ def _to_entity(model: ModelRunModel) -> ModelRun:
         model_provider=model.model_provider,
         model_name=model.model_name,
         params_json=model.params_json,
+        input_payload_json=model.input_payload_json,
         input_hash=model.input_hash,
         output_text=model.output_text,
         tokens_in=model.tokens_in,
@@ -36,6 +37,7 @@ class SQLAlchemyModelRunRepository(ModelRunRepository):
         model_provider: str,
         model_name: str,
         params_json: dict[str, object],
+        input_payload_json: dict[str, object],
         input_hash: str | None,
         output_text: str | None,
         tokens_in: int | None,
@@ -48,6 +50,7 @@ class SQLAlchemyModelRunRepository(ModelRunRepository):
             model_provider=model_provider,
             model_name=model_name,
             params_json=params_json,
+            input_payload_json=input_payload_json,
             input_hash=input_hash,
             output_text=output_text,
             tokens_in=tokens_in,
@@ -74,4 +77,3 @@ class SQLAlchemyModelRunRepository(ModelRunRepository):
         )
         results = self._session.execute(stmt).scalars().all()
         return [_to_entity(item) for item in results]
-

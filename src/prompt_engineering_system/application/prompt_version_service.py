@@ -13,6 +13,7 @@ from prompt_engineering_system.domain.repositories import (
 )
 
 _PLACEHOLDER_PATTERN = re.compile(r"\{\{([a-zA-Z_][a-zA-Z0-9_]*)\}\}")
+_ALLOWED_STATUSES = {"draft", "candidate", "promoted", "archived"}
 
 
 class PromptVersionService:
@@ -38,6 +39,11 @@ class PromptVersionService:
         mutation_metadata: dict[str, object] | None,
         status: str,
     ) -> PromptVersion:
+        if status not in _ALLOWED_STATUSES:
+            raise ValidationError(
+                f"Invalid prompt version status '{status}'. "
+                f"Allowed values: {', '.join(sorted(_ALLOWED_STATUSES))}"
+            )
         if self._prompt_spec_repository.get_by_id(prompt_spec_id) is None:
             raise EntityNotFoundError("Prompt spec not found")
         extracted = self._extract_variables(text_template)
@@ -74,6 +80,11 @@ class PromptVersionService:
         prompt_version_id: UUID,
         status: str,
     ) -> PromptVersion:
+        if status not in _ALLOWED_STATUSES:
+            raise ValidationError(
+                f"Invalid prompt version status '{status}'. "
+                f"Allowed values: {', '.join(sorted(_ALLOWED_STATUSES))}"
+            )
         updated = self._prompt_version_repository.update_status(
             prompt_version_id=prompt_version_id,
             status=status,

@@ -56,6 +56,7 @@ class ModelRun:
     model_provider: str
     model_name: str
     params_json: dict[str, object]
+    input_payload_json: dict[str, object]
     input_hash: str | None
     output_text: str | None
     tokens_in: int | None
@@ -97,4 +98,29 @@ class EvalResult:
     confidence: float | None
     failure_tags: list[str]
     judge_trace_json: dict[str, object]
+    created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class FeedbackEvent:
+    id: UUID
+    run_id: UUID | None
+    user_id: str | None
+    rating: int | None
+    edit_distance: float | None
+    correction_text: str | None
+    decision: str | None
+    context_json: dict[str, object]
+    created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class ReviewQueueItem:
+    run_id: UUID
+    prompt_version_id: UUID
+    metric_name: str
+    score: float
+    failure_tags: list[str]
+    input_payload_json: dict[str, object]
+    output_text: str | None
     created_at: datetime

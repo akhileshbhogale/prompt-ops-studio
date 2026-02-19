@@ -17,6 +17,7 @@ class FakePromptRunService:
             model_provider="mock",
             model_name="mock-echo",
             params_json={},
+            input_payload_json={"topic": "agents"},
             input_hash="abc123",
             output_text="mock output",
             tokens_in=10,
@@ -74,4 +75,3 @@ def test_execute_prompt_run_unsupported_provider() -> None:
     )
 
     assert response.status_code == 502
-

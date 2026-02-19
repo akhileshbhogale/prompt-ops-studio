@@ -10,6 +10,7 @@ from prompt_engineering_system.interfaces.api.schemas.prompt_version import (
     PromptVersionResponse,
     RenderPromptRequest,
     RenderPromptResponse,
+    UpdatePromptVersionStatusRequest,
     ValidateStructuredOutputRequest,
     ValidateStructuredOutputResponse,
 )
@@ -75,6 +76,24 @@ def render_prompt(
     except ValidationError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     return RenderPromptResponse(rendered_prompt=rendered)
+
+
+@router.patch("/{prompt_version_id}/status", response_model=PromptVersionResponse)
+def update_prompt_version_status(
+    prompt_version_id: UUID,
+    payload: UpdatePromptVersionStatusRequest,
+    service: PromptVersionService = Depends(get_prompt_version_service),
+) -> PromptVersionResponse:
+    try:
+        updated = service.update_prompt_version_status(
+            prompt_version_id=prompt_version_id,
+            status=payload.status,
+        )
+    except EntityNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except ValidationError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    return PromptVersionResponse.model_validate(updated)
 
 
 @router.post(

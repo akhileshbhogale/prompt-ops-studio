@@ -46,6 +46,21 @@ class FakePromptVersionService:
         if "summary" not in output_payload:
             raise ValidationError("summary is required")
 
+    def update_prompt_version_status(self, *, prompt_version_id, status):  # type: ignore[no-untyped-def]
+        if status not in {"draft", "candidate", "promoted", "archived"}:
+            raise ValidationError("Invalid status")
+        return PromptVersion(
+            id=self._version.id,
+            prompt_spec_id=self._version.prompt_spec_id,
+            semantic_version=self._version.semantic_version,
+            text_template=self._version.text_template,
+            variables=self._version.variables,
+            parent_version_id=self._version.parent_version_id,
+            mutation_metadata=self._version.mutation_metadata,
+            status=status,
+            created_at=self._version.created_at,
+        )
+
 
 def test_render_prompt_success() -> None:
     app = create_app()
@@ -72,3 +87,17 @@ def test_validate_output_failure() -> None:
     )
 
     assert response.status_code == 400
+
+
+def test_update_prompt_version_status() -> None:
+    app = create_app()
+    app.dependency_overrides[get_prompt_version_service] = lambda: FakePromptVersionService()
+    client = TestClient(app)
+
+    response = client.patch(
+        f"/prompt-versions/{uuid4()}/status",
+        json={"status": "promoted"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "promoted"

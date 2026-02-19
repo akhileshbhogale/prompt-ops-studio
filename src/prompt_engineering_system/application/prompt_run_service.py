@@ -64,6 +64,7 @@ class PromptRunService:
                     model_provider=provider,
                     model_name=model,
                     params_json=params,
+                    input_payload_json=inputs,
                     input_hash=input_hash,
                     output_text=result.output_text,
                     tokens_in=result.tokens_in,
@@ -87,4 +88,3 @@ class PromptRunService:
     def _compute_input_hash(prompt: str, params: dict[str, object]) -> str:
         payload = json.dumps({"prompt": prompt, "params": params}, sort_keys=True)
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
-

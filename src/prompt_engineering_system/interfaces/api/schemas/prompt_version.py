@@ -14,6 +14,10 @@ class CreatePromptVersionRequest(BaseModel):
     status: str = Field(default="draft", min_length=1, max_length=64)
 
 
+class UpdatePromptVersionStatusRequest(BaseModel):
+    status: str = Field(min_length=1, max_length=64)
+
+
 class RenderPromptRequest(BaseModel):
     inputs: dict[str, object] = Field(default_factory=dict)
 
@@ -42,4 +46,3 @@ class PromptVersionResponse(BaseModel):
     mutation_metadata: dict[str, object]
     status: str
     created_at: datetime
-

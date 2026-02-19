@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     default_judge_provider: str = Field(default="mock", alias="DEFAULT_JUDGE_PROVIDER")
     default_judge_model: str = Field(default="mock-judge-v1", alias="DEFAULT_JUDGE_MODEL")
     judge_timeout_ms: int = Field(default=15000, alias="JUDGE_TIMEOUT_MS")
+    cors_allow_origins: str = Field(default="*", alias="CORS_ALLOW_ORIGINS")
 
     @property
     def sqlalchemy_database_uri(self) -> str:
@@ -36,6 +37,10 @@ class Settings(BaseSettings):
             f"postgresql+psycopg://{self.db_user}:{self.db_password}"
             f"@{self.db_host}:{self.db_port}/{self.db_name}"
         )
+
+    @property
+    def cors_allow_origins_list(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_allow_origins.split(",") if origin.strip()]
 
 
 @lru_cache(maxsize=1)

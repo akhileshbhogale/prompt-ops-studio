@@ -130,6 +130,7 @@ class ModelRunModel(Base):
     model_provider: Mapped[str] = mapped_column(String(64), nullable=False)
     model_name: Mapped[str] = mapped_column(String(128), nullable=False)
     params_json: Mapped[dict[str, object]] = mapped_column(JSONB, nullable=False, default=dict)
+    input_payload_json: Mapped[dict[str, object]] = mapped_column(JSONB, nullable=False, default=dict)
     input_hash: Mapped[str | None] = mapped_column(String(128), nullable=True)
     output_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     tokens_in: Mapped[int | None] = mapped_column(nullable=True)
@@ -229,6 +230,32 @@ class EvalResultModel(Base):
     confidence: Mapped[float | None] = mapped_column(Numeric(10, 6), nullable=True)
     failure_tags: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
     judge_trace_json: Mapped[dict[str, object]] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+
+
+class FeedbackEventModel(Base):
+    __tablename__ = "feedback_events"
+
+    id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        primary_key=True,
+        server_default=func.gen_random_uuid(),
+    )
+    run_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("model_runs.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    user_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    rating: Mapped[int | None] = mapped_column(nullable=True)
+    edit_distance: Mapped[float | None] = mapped_column(Numeric(10, 4), nullable=True)
+    correction_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    decision: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    context_json: Mapped[dict[str, object]] = mapped_column(JSONB, nullable=False, default=dict)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

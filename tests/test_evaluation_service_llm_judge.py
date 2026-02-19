@@ -98,6 +98,7 @@ class FakePromptRunService:
             model_provider="mock",
             model_name="mock-echo",
             params_json={},
+            input_payload_json=kwargs.get("inputs", {}),
             input_hash="hash",
             output_text="This response clearly includes rag details.",
             tokens_in=20,
