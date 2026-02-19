@@ -1,5 +1,6 @@
 # Docs Index
 
+- `MVP_WORKFLOWS.md`: end-user MVP workflows, scope boundaries, and demo flow
 - `ARCHITECTURE.md`: system architecture, runtime components, and design decisions
 - `ROADMAP.md`: milestones and contribution priorities
 

@@ -4,6 +4,8 @@
 
 This document describes the current architecture and near-term target architecture for contributors.
 
+For MVP user-facing flow and scope boundaries, use `docs/MVP_WORKFLOWS.md` as the primary execution guide.
+
 ## Architectural Style
 
 - Layered monolith (current)

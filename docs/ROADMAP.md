@@ -4,15 +4,26 @@
 
 This roadmap provides implementation direction and helps contributors pick impactful work items.
 
+Workflow-first planning for MVP is documented in `docs/MVP_WORKFLOWS.md`.
+
 ## Current Status
 
 - Foundation in place:
   - FastAPI skeleton and DI
   - Postgres + Flyway baseline
-  - Use-case intake APIs
+  - Core use-case/prompt/eval/HITL APIs
+  - Interactive API-backed wireframes
   - Helm starter chart
 
 ## Milestones
+
+## MVP Priority Order (Current)
+
+1. Complete and stabilize Workflow 1 to Workflow 4 in `docs/MVP_WORKFLOWS.md`
+2. Preserve intuitive UX while keeping API-backed flows
+3. Validate with early users and collect feedback on real usage
+
+Only after the above should contributors expand into non-MVP capabilities.
 
 ## M1: Prompt Lifecycle Core
 
