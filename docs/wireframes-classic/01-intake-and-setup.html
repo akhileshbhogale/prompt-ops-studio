@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wireframe - Intake and Setup</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <div class="topbar">
+        <div class="brand">PromptOps Studio</div>
+        <div class="pill">Wireframe: Intake + Setup</div>
+      </div>
+      <section class="page-grid">
+        <aside class="nav">
+          <h4>MVP Flow</h4>
+          <a class="active" href="./01-intake-and-setup.html">1. Intake</a>
+          <a href="./02-prompt-studio.html">2. Prompt Studio</a>
+          <a href="./03-evaluate-optimize.html">3. Evaluate + Optimize</a>
+          <a href="./04-hitl-review.html">4. HITL Review</a>
+        </aside>
+        <div class="content">
+          <article class="panel">
+            <h1 class="title">Use Case Intake</h1>
+            <p class="sub">Define business intent, success metrics, and response contract before generating prompts.</p>
+          </article>
+
+          <article class="panel">
+            <div class="cards-2">
+              <section class="card">
+                <h3>Business Input</h3>
+                <p class="meta">Natural language requirement from product owner</p>
+                <div class="code">"Create a tutoring assistant for data engineering interviews.
+It should answer in concise bullets, include examples, and avoid hallucinated facts."</div>
+                <div class="btns" style="margin-top: 10px">
+                  <button class="btn primary">Extract Requirements</button>
+                  <button class="btn secondary">Save Draft</button>
+                </div>
+              </section>
+              <section class="card">
+                <h3>Structured Setup</h3>
+                <p class="meta">Generated from intake form</p>
+                <div class="tag">Domain: Tutoring</div>
+                <div class="tag">Risk: Medium</div>
+                <div class="tag">Style: Concise</div>
+                <div class="code">Output Schema
+{
+  "answer": "string",
+  "examples": ["string"],
+  "confidence": "number"
+}</div>
+              </section>
+            </div>
+          </article>
+
+          <article class="panel">
+            <h3>Flow Preview</h3>
+            <div class="flow">
+              <span class="step">Use Case Intake</span>
+              <span class="arrow">-></span>
+              <span class="step">Generate Prompt</span>
+              <span class="arrow">-></span>
+              <span class="step">Run + Evaluate</span>
+              <span class="arrow">-></span>
+              <span class="step">HITL Feedback</span>
+              <span class="arrow">-></span>
+              <span class="step">Optimize + Promote</span>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

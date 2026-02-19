@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wireframe - HITL Review Queue</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <div class="topbar">
+        <div class="brand">PromptOps Studio</div>
+        <div class="pill">Wireframe: HITL Review</div>
+      </div>
+      <section class="page-grid">
+        <aside class="nav">
+          <h4>MVP Flow</h4>
+          <a href="./01-intake-and-setup.html">1. Intake</a>
+          <a href="./02-prompt-studio.html">2. Prompt Studio</a>
+          <a href="./03-evaluate-optimize.html">3. Evaluate + Optimize</a>
+          <a class="active" href="./04-hitl-review.html">4. HITL Review</a>
+        </aside>
+        <div class="content">
+          <article class="panel">
+            <h1 class="title">Human-in-the-Loop Review Queue</h1>
+            <p class="sub">Review low-confidence or low-score outputs, tag issues, and feed corrections back into optimization.</p>
+          </article>
+
+          <article class="panel cards-2">
+            <section class="card">
+              <h3>Queued Item</h3>
+              <div class="meta">Run: run_17f2 | Version: v1.4.0-opt-2 | Judge score: 0.58</div>
+              <div class="code">User Question
+"How do I design CDC for high-throughput systems?"
+
+Model Output
+"CDC means data updates. You can use tools..."
+(Reviewer suspects missing details + weak examples)</div>
+              <div style="margin-top: 10px">
+                <span class="tag">Needs Clarity</span>
+                <span class="tag">Incomplete</span>
+                <span class="tag">Low Confidence</span>
+              </div>
+            </section>
+            <section class="card">
+              <h3>Reviewer Action</h3>
+              <p class="meta">Capture decision + correction for optimization loop</p>
+              <div class="code">Decision: Request Revision
+Failure Type: Incomplete Explanation
+Corrected Guidance:
+"Explain log-based CDC vs trigger-based CDC, include trade-offs,
+and add one production design example."</div>
+              <div class="btns" style="margin-top: 10px">
+                <button class="btn primary">Submit Feedback</button>
+                <button class="btn secondary">Approve As-Is</button>
+                <button class="btn secondary">Escalate</button>
+              </div>
+            </section>
+          </article>
+
+          <article class="panel">
+            <h3>Feedback Impact Snapshot</h3>
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Last 7 days</th>
+                  <th>Count</th>
+                  <th>Trend</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Reviewed outputs</td>
+                  <td>142</td>
+                  <td>+18%</td>
+                </tr>
+                <tr>
+                  <td>Accepted directly</td>
+                  <td>96</td>
+                  <td>+9%</td>
+                </tr>
+                <tr>
+                  <td>Sent for optimization</td>
+                  <td>46</td>
+                  <td>-7%</td>
+                </tr>
+              </tbody>
+            </table>
+          </article>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

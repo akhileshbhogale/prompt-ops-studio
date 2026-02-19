@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wireframe - HITL Review Queue</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <div class="topbar">
+        <div class="brand">PromptOps Studio</div>
+        <div class="pill">Wireframe: HITL Review</div>
+      </div>
+      <section class="page-grid">
+        <aside class="nav">
+          <h4>MVP Flow</h4>
+          <a href="./01-intake-and-setup.html">1. Intake</a>
+          <a href="./02-prompt-studio.html">2. Prompt Studio</a>
+          <a href="./03-evaluate-optimize.html">3. Evaluate + Optimize</a>
+          <a class="active" href="./04-hitl-review.html">4. HITL Review</a>
+        </aside>
+        <div class="content">
+          <article class="panel">
+            <h1 class="title">Human-in-the-Loop Review Queue</h1>
+            <p class="sub">Review low-confidence or low-score outputs, tag issues, and feed corrections back into optimization.</p>
+          </article>
+
+          <article class="panel cards-2">
+            <section class="card">
+              <h3>Queued Item</h3>
+              <div id="queueMeta" class="meta">Run: run_17f2 | Version: v1.4.0-opt-2 | Judge score: 0.58</div>
+              <div id="queueBlock" class="code">User Question
+"How do I design CDC for high-throughput systems?"
+
+Model Output
+"CDC means data updates. You can use tools..."
+(Reviewer suspects missing details + weak examples)</div>
+              <div id="queueTags" style="margin-top: 10px">
+                <span class="tag">Needs Clarity</span>
+                <span class="tag">Incomplete</span>
+                <span class="tag">Low Confidence</span>
+              </div>
+            </section>
+            <section class="card">
+              <h3>Reviewer Action</h3>
+              <p class="meta">Capture decision + correction for optimization loop</p>
+              <div id="reviewBlock" class="code">Decision: Request Revision
+Failure Type: Incomplete Explanation
+Corrected Guidance:
+"Explain log-based CDC vs trigger-based CDC, include trade-offs,
+and add one production design example."</div>
+              <div class="btns" style="margin-top: 10px">
+                <button id="submitFeedbackBtn" class="btn primary">Submit Feedback</button>
+                <button id="approveBtn" class="btn secondary">Approve As-Is</button>
+                <button id="escalateBtn" class="btn secondary">Escalate</button>
+              </div>
+            </section>
+          </article>
+
+          <article class="panel">
+            <h3>Feedback Impact Snapshot</h3>
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Last 7 days</th>
+                  <th>Count</th>
+                  <th>Trend</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Reviewed outputs</td>
+                  <td id="reviewedCount">142</td>
+                  <td>+18%</td>
+                </tr>
+                <tr>
+                  <td>Accepted directly</td>
+                  <td id="acceptedCount">96</td>
+                  <td>+9%</td>
+                </tr>
+                <tr>
+                  <td>Sent for optimization</td>
+                  <td id="optCount">46</td>
+                  <td>-7%</td>
+                </tr>
+              </tbody>
+            </table>
+            <div id="hitlStatus" class="code">Loading queue...</div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <script src="./app.js"></script>
+    <script>
+      const queueMeta = document.getElementById("queueMeta");
+      const queueBlock = document.getElementById("queueBlock");
+      const queueTags = document.getElementById("queueTags");
+      const hitlStatus = document.getElementById("hitlStatus");
+
+      function setStatus(value) {
+        hitlStatus.textContent = typeof value === "string" ? value : PESDemo.pretty(value);
+      }
+
+      function getCorrectionText() {
+        const block = document.getElementById("reviewBlock").textContent;
+        const marker = "Corrected Guidance:\n";
+        const idx = block.indexOf(marker);
+        return idx >= 0 ? block.slice(idx + marker.length).replace(/"/g, "").trim() : block;
+      }
+
+      async function loadQueue() {
+        const queue = await PESDemo.request("/hitl/review-queue?min_score=0.75&limit=10");
+        if (!queue.length) {
+          setStatus("No review items found under threshold 0.75.");
+          return null;
+        }
+
+        const item = queue[0];
+        PESDemo.mergeState({ run_id: item.run_id, prompt_version_id: item.prompt_version_id });
+        queueMeta.textContent = `Run: ${PESDemo.shortId(item.run_id)} | Version: ${PESDemo.shortId(item.prompt_version_id)} | Judge score: ${Number(item.score).toFixed(3)}`;
+        const inputText =
+          item.input_payload_json && Object.keys(item.input_payload_json).length > 0
+            ? `User Input\n${PESDemo.pretty(item.input_payload_json)}\n\n`
+            : "";
+        queueBlock.textContent = `${inputText}Model Output\n${item.output_text || "(empty output)"}`;
+        queueTags.innerHTML = "";
+        const tags = item.failure_tags && item.failure_tags.length ? item.failure_tags : ["low_quality"];
+        tags.forEach((tag) => {
+          const span = document.createElement("span");
+          span.className = "tag";
+          span.textContent = tag;
+          queueTags.appendChild(span);
+        });
+        setStatus({ step: "queue-loaded", run_id: item.run_id });
+        return item;
+      }
+
+      async function submitFeedback(decision) {
+        const state = PESDemo.getState();
+        if (!state.run_id) {
+          await loadQueue();
+        }
+        const current = PESDemo.getState();
+        if (!current.run_id) {
+          throw new Error("No review queue item available.");
+        }
+
+        const rating = decision === "approve" ? 5 : decision === "escalate" ? 1 : 2;
+        const feedback = await PESDemo.request("/feedback-events", {
+          method: "POST",
+          body: JSON.stringify({
+            run_id: current.run_id,
+            user_id: "reviewer-1",
+            rating,
+            decision,
+            correction_text: getCorrectionText(),
+            failure_tags: ["incomplete"],
+            review_notes: "Submitted from classic-aligned wireframe",
+            context_json: { source: "wireframe-hitl" },
+          }),
+        });
+
+        setStatus({ step: "feedback-submitted", feedback_event_id: feedback.id, decision });
+      }
+
+      async function optimizeFromFeedback() {
+        const state = PESDemo.getState();
+        if (!state.prompt_spec_id) {
+          throw new Error("Missing prompt_spec_id. Complete earlier steps first.");
+        }
+        let evalSuiteId = state.eval_suite_id;
+        if (!evalSuiteId && state.use_case_id) {
+          const suites = await PESDemo.request(`/eval-suites?use_case_id=${state.use_case_id}`);
+          if (suites.length > 0) {
+            evalSuiteId = suites[0].id;
+            PESDemo.mergeState({ eval_suite_id: evalSuiteId });
+          }
+        }
+        if (!evalSuiteId) {
+          throw new Error("Missing eval_suite_id. Run evaluation flow on page 3 first.");
+        }
+        const optimized = await PESDemo.request("/hitl/optimize-from-feedback", {
+          method: "POST",
+          body: JSON.stringify({
+            prompt_spec_id: state.prompt_spec_id,
+            eval_suite_id: evalSuiteId,
+            candidate_count: 2,
+          }),
+        });
+
+        PESDemo.mergeState({ prompt_version_id: optimized.best_prompt_version_id });
+        setStatus({ step: "optimized-from-feedback", optimized });
+      }
+
+      async function refreshFeedbackSnapshot() {
+        const state = PESDemo.getState();
+        if (state.use_case_id) {
+          const hydrated = await PESDemo.hydrateWorkspace(state.use_case_id);
+          const summary = hydrated._workspace && hydrated._workspace.feedback_summary;
+          if (summary) {
+            document.getElementById("reviewedCount").textContent = String(summary.total || 0);
+            document.getElementById("acceptedCount").textContent = String(summary.approve || 0);
+            document.getElementById("optCount").textContent = String(
+              (summary.revise || 0) + (summary.reject || 0) + (summary.escalate || 0)
+            );
+            return;
+          }
+        }
+        const all = await PESDemo.request("/feedback-events?limit=200");
+        document.getElementById("reviewedCount").textContent = String(all.length);
+      }
+
+      document.getElementById("submitFeedbackBtn").addEventListener("click", async () => {
+        try {
+          await submitFeedback("revise");
+          await refreshFeedbackSnapshot();
+        } catch (error) {
+          setStatus(String(error));
+        }
+      });
+
+      document.getElementById("approveBtn").addEventListener("click", async () => {
+        try {
+          await submitFeedback("approve");
+          await refreshFeedbackSnapshot();
+        } catch (error) {
+          setStatus(String(error));
+        }
+      });
+
+      document.getElementById("escalateBtn").addEventListener("click", async () => {
+        try {
+          await submitFeedback("escalate");
+          await optimizeFromFeedback();
+          await refreshFeedbackSnapshot();
+        } catch (error) {
+          setStatus(String(error));
+        }
+      });
+
+      (async function init() {
+        try {
+          const state = PESDemo.getState();
+          if (state.use_case_id) {
+            await PESDemo.hydrateWorkspace(state.use_case_id);
+          }
+          await loadQueue();
+          await refreshFeedbackSnapshot();
+        } catch (error) {
+          setStatus(String(error));
+        }
+      })();
+    </script>
+  </body>
+</html>

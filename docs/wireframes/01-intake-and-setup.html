@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wireframe - Intake and Setup</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <div class="topbar">
+        <div class="brand">PromptOps Studio</div>
+        <div class="pill">Wireframe: Intake + Setup</div>
+      </div>
+      <section class="page-grid">
+        <aside class="nav">
+          <h4>MVP Flow</h4>
+          <a class="active" href="./01-intake-and-setup.html">1. Intake</a>
+          <a href="./02-prompt-studio.html">2. Prompt Studio</a>
+          <a href="./03-evaluate-optimize.html">3. Evaluate + Optimize</a>
+          <a href="./04-hitl-review.html">4. HITL Review</a>
+        </aside>
+        <div class="content">
+          <article class="panel">
+            <h1 class="title">Use Case Intake</h1>
+            <p class="sub">Define business intent, success metrics, and response contract before generating prompts.</p>
+          </article>
+
+          <article class="panel">
+            <div class="cards-2">
+              <section class="card">
+                <h3>Business Input</h3>
+                <p class="meta">Natural language requirement from product owner</p>
+                <div id="businessInput" class="code">"Create a tutoring assistant for data engineering interviews.
+It should answer in concise bullets, include examples, and avoid hallucinated facts."</div>
+                <div class="btns" style="margin-top: 10px">
+                  <button id="extractBtn" class="btn primary">Extract Requirements</button>
+                  <button id="saveDraftBtn" class="btn secondary">Save Draft</button>
+                </div>
+              </section>
+              <section class="card">
+                <h3>Structured Setup</h3>
+                <p class="meta">Generated from intake form</p>
+                <div class="tag">Domain: Tutoring</div>
+                <div class="tag">Risk: Medium</div>
+                <div class="tag">Style: Concise</div>
+                <div id="schemaBlock" class="code">Output Schema
+{
+  "type": "object",
+  "properties": {
+    "answer": { "type": "string" },
+    "examples": { "type": "array", "items": { "type": "string" } },
+    "confidence": { "type": "number" }
+  },
+  "required": ["answer", "examples", "confidence"]
+}</div>
+              </section>
+            </div>
+          </article>
+
+          <article class="panel">
+            <h3>Flow Preview</h3>
+            <div class="flow">
+              <span class="step">Use Case Intake</span>
+              <span class="arrow">-></span>
+              <span class="step">Generate Prompt</span>
+              <span class="arrow">-></span>
+              <span class="step">Run + Evaluate</span>
+              <span class="arrow">-></span>
+              <span class="step">HITL Feedback</span>
+              <span class="arrow">-></span>
+              <span class="step">Optimize + Promote</span>
+            </div>
+            <div id="status" class="code">Waiting for action.</div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <script src="./app.js"></script>
+    <script>
+      const statusNode = document.getElementById("status");
+
+      function setStatus(value) {
+        statusNode.textContent = typeof value === "string" ? value : PESDemo.pretty(value);
+      }
+
+      function parseSchemaBlock() {
+        const text = document.getElementById("schemaBlock").textContent;
+        const jsonStart = text.indexOf("{");
+        return JSON.parse(text.slice(jsonStart));
+      }
+
+      function defaultUseCasePayload() {
+        return {
+          name: "Data Engineering Tutor",
+          domain: "tutoring",
+          objective: "Answer interview questions with concise bullets, examples, and factual grounding.",
+          constraints_json: { style: "concise", no_hallucinations: true },
+          risk_tier: "medium",
+          owner_team: "ml-platform",
+        };
+      }
+
+      async function extractRequirements() {
+        await PESDemo.request("/health/livez");
+
+        const useCase = await PESDemo.request("/use-cases", {
+          method: "POST",
+          body: JSON.stringify(defaultUseCasePayload()),
+        });
+
+        const schema = await PESDemo.request("/output-schemas", {
+          method: "POST",
+          body: JSON.stringify({
+            name: "tutor_response",
+            version: "1.0.0",
+            schema_json: parseSchemaBlock(),
+          }),
+        });
+
+        const generated = await PESDemo.request("/workflows/generate-prompt", {
+          method: "POST",
+          body: JSON.stringify({
+            use_case_id: useCase.id,
+            output_schema_id: schema.id,
+          }),
+        });
+
+        PESDemo.mergeState({
+          use_case_id: useCase.id,
+          output_schema_id: schema.id,
+          prompt_spec_id: generated.prompt_spec_id,
+          prompt_version_id: generated.prompt_version_id,
+        });
+        await PESDemo.hydrateWorkspace(useCase.id);
+
+        setStatus({
+          step: "intake-complete",
+          use_case_id: useCase.id,
+          output_schema_id: schema.id,
+          prompt_spec_id: generated.prompt_spec_id,
+          prompt_version_id: generated.prompt_version_id,
+        });
+      }
+
+      document.getElementById("extractBtn").addEventListener("click", async () => {
+        try {
+          await extractRequirements();
+        } catch (error) {
+          setStatus(String(error));
+        }
+      });
+
+      document.getElementById("saveDraftBtn").addEventListener("click", () => {
+        const state = PESDemo.getState();
+        setStatus({ step: "draft-saved-locally", state });
+      });
+
+      (async function init() {
+        try {
+          const state = PESDemo.getState();
+          if (state.use_case_id) {
+            const hydrated = await PESDemo.hydrateWorkspace(state.use_case_id);
+            setStatus({ step: "workspace-hydrated", state: hydrated });
+          }
+        } catch (error) {
+          setStatus(String(error));
+        }
+      })();
+    </script>
+  </body>
+</html>

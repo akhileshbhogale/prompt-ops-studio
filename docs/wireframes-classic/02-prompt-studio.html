@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wireframe - Prompt Studio</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <div class="topbar">
+        <div class="brand">PromptOps Studio</div>
+        <div class="pill">Wireframe: Prompt Studio</div>
+      </div>
+      <section class="page-grid">
+        <aside class="nav">
+          <h4>MVP Flow</h4>
+          <a href="./01-intake-and-setup.html">1. Intake</a>
+          <a class="active" href="./02-prompt-studio.html">2. Prompt Studio</a>
+          <a href="./03-evaluate-optimize.html">3. Evaluate + Optimize</a>
+          <a href="./04-hitl-review.html">4. HITL Review</a>
+        </aside>
+        <div class="content">
+          <article class="panel">
+            <h1 class="title">Prompt Studio</h1>
+            <p class="sub">Author, version, render, and run prompts with contract-aware output checks.</p>
+          </article>
+
+          <article class="panel cards-2">
+            <section class="card">
+              <h3>Prompt Editor</h3>
+              <div class="meta">Version v1.3.0-candidate</div>
+              <div class="code">You are a data engineering interview tutor.
+Question: {{user_input}}
+Audience level: {{level}}
+Return concise bullet points with one practical example.</div>
+              <div class="meta" style="margin-top: 8px">Detected variables: <strong>user_input, level</strong></div>
+              <div class="btns" style="margin-top: 10px">
+                <button class="btn primary">Save New Version</button>
+                <button class="btn secondary">Render Preview</button>
+              </div>
+            </section>
+
+            <section class="card">
+              <h3>Execution Preview</h3>
+              <div class="meta">Model: mock-echo | Provider: mock</div>
+              <div class="code">Input
+{
+  "user_input": "What is CDC in data pipelines?",
+  "level": "intermediate"
+}
+
+Rendered Prompt
+You are a data engineering interview tutor...
+Question: What is CDC in data pipelines?</div>
+              <div class="btns" style="margin-top: 10px">
+                <button class="btn primary">Execute Prompt Run</button>
+                <button class="btn secondary">Validate Output Schema</button>
+              </div>
+            </section>
+          </article>
+
+          <article class="panel">
+            <h3>Recent Runs</h3>
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Run ID</th>
+                  <th>Status</th>
+                  <th>Latency</th>
+                  <th>Tokens</th>
+                  <th>Score Snapshot</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>run_17f2</td>
+                  <td>Completed</td>
+                  <td>184 ms</td>
+                  <td>78 / 112</td>
+                  <td>0.82</td>
+                </tr>
+                <tr>
+                  <td>run_17e9</td>
+                  <td>Completed</td>
+                  <td>201 ms</td>
+                  <td>74 / 109</td>
+                  <td>0.79</td>
+                </tr>
+              </tbody>
+            </table>
+          </article>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

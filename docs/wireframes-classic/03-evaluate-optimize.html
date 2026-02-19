@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wireframe - Evaluate and Optimize</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <div class="topbar">
+        <div class="brand">PromptOps Studio</div>
+        <div class="pill">Wireframe: Evaluate + Optimize</div>
+      </div>
+      <section class="page-grid">
+        <aside class="nav">
+          <h4>MVP Flow</h4>
+          <a href="./01-intake-and-setup.html">1. Intake</a>
+          <a href="./02-prompt-studio.html">2. Prompt Studio</a>
+          <a class="active" href="./03-evaluate-optimize.html">3. Evaluate + Optimize</a>
+          <a href="./04-hitl-review.html">4. HITL Review</a>
+        </aside>
+        <div class="content">
+          <article class="panel">
+            <h1 class="title">Evaluation and Optimization</h1>
+            <p class="sub">Run eval suites, compare candidates, and promote only when quality guardrails pass.</p>
+          </article>
+
+          <article class="panel cards-3">
+            <section class="card">
+              <h4>Current Version</h4>
+              <div class="score warn">0.78</div>
+              <p class="meta">Below promotion threshold (0.82)</p>
+            </section>
+            <section class="card">
+              <h4>Best Candidate</h4>
+              <div class="score ok">0.86</div>
+              <p class="meta">v1.4.0-opt-2</p>
+            </section>
+            <section class="card">
+              <h4>Judge Signal</h4>
+              <div class="score ok">0.84</div>
+              <p class="meta">LLM-as-judge quality_v1</p>
+            </section>
+          </article>
+
+          <article class="panel">
+            <h3>Candidate Comparison</h3>
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Version</th>
+                  <th>Deterministic</th>
+                  <th>LLM Judge</th>
+                  <th>Overall</th>
+                  <th>Decision</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>v1.4.0-opt-1</td>
+                  <td>0.80</td>
+                  <td>0.79</td>
+                  <td>0.795</td>
+                  <td>Hold</td>
+                </tr>
+                <tr>
+                  <td>v1.4.0-opt-2</td>
+                  <td>0.87</td>
+                  <td>0.84</td>
+                  <td>0.855</td>
+                  <td>Promote Candidate</td>
+                </tr>
+                <tr>
+                  <td>v1.4.0-opt-3</td>
+                  <td>0.81</td>
+                  <td>0.76</td>
+                  <td>0.785</td>
+                  <td>Reject</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="btns" style="margin-top: 12px">
+              <button class="btn primary">Promote Best Candidate</button>
+              <button class="btn secondary">Re-run Eval Suite</button>
+              <button class="btn secondary">Open Judge Traces</button>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
