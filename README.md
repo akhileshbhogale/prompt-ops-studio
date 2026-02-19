@@ -23,11 +23,12 @@ This repository provides an opinionated, open architecture for:
 ## Repository Layout
 
 ```text
-src/prompt_engineering_system/   # Application source
+backend/src/prompt_engineering_system/  # Backend application source
+backend/tests/                          # Backend automated tests
+frontend/                               # React frontend (Vite)
 flyway/                          # SQL migrations
 helm/prompt-engineering-system/  # Helm chart
 docs/                            # Architecture and roadmap docs
-tests/                           # Automated tests
 ```
 
 ## Quickstart (Local)
@@ -44,11 +45,12 @@ cp .env.example .env
 docker compose up --build
 ```
 
-3. Verify health:
+3. Verify backend and frontend:
 
 ```bash
 curl http://localhost:8000/health/livez
 curl http://localhost:8000/health/readyz
+open http://localhost:8080
 ```
 
 ## API (Prototype, Unversioned)
@@ -142,7 +144,7 @@ Windows PowerShell options:
 
 ```powershell
 ./scripts/newman-test.ps1
-./scripts/newman-test.ps1 -BaseUrl http://localhost:8080
+./scripts/newman-test.ps1 -BaseUrl http://localhost:8000
 ./scripts/newman-test.ps1 -HtmlReport
 ```
 
@@ -161,6 +163,19 @@ python -m http.server 8081
 ```
 
 3. Open `http://localhost:8081/docs/wireframes/index.html` and walk through pages 1 -> 4.
+
+## Frontend Dev (React)
+
+Run frontend locally in dev mode:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Frontend dev URL: `http://localhost:5173`
+Backend API URL: `http://localhost:8000`
 
 ## Documentation
 

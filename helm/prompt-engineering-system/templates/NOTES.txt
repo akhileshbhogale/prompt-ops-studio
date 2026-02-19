@@ -1,8 +1,12 @@
 1. Access the service:
 {{- if eq .Values.service.type "ClusterIP" }}
-  kubectl port-forward svc/{{ include "pes.fullname" . }} 8000:{{ .Values.service.port }}
-  curl http://127.0.0.1:8000/health/livez
+  Backend:
+    kubectl port-forward svc/{{ include "pes.fullname" . }} 8000:{{ .Values.service.port }}
+    curl http://127.0.0.1:8000/health/livez
+
+  Frontend:
+    kubectl port-forward svc/{{ include "pes.fullname" . }}-frontend 8080:{{ .Values.frontendService.port }}
+    open http://127.0.0.1:8080
 {{- else }}
   kubectl get svc {{ include "pes.fullname" . }}
 {{- end }}
-

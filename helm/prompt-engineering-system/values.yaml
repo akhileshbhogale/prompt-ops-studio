@@ -1,13 +1,26 @@
-replicaCount: 1
+backend:
+  replicaCount: 1
+
+frontend:
+  replicaCount: 1
 
 image:
-  repository: prompt-engineering-system
+  repository: prompt-engineering-system-backend
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+frontendImage:
+  repository: prompt-engineering-system-frontend
   pullPolicy: IfNotPresent
   tag: "latest"
 
 service:
   type: ClusterIP
   port: 8000
+
+frontendService:
+  type: ClusterIP
+  port: 80
 
 resources: {}
 
@@ -27,4 +40,3 @@ postgresql:
     username: prompt
     password: prompt
     database: prompt_engineering
-

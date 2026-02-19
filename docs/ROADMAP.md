@@ -20,7 +20,7 @@ Workflow-first planning for MVP is documented in `docs/MVP_WORKFLOWS.md`.
 ## MVP Priority Order (Current)
 
 1. Complete and stabilize Workflow 1 to Workflow 4 in `docs/MVP_WORKFLOWS.md`
-2. Preserve intuitive UX while keeping API-backed flows
+2. Deliver React frontend for F1/F2 and then extend to Prompt/Eval/HITL flows
 3. Validate with early users and collect feedback on real usage
 
 Only after the above should contributors expand into non-MVP capabilities.

@@ -15,7 +15,7 @@ For MVP user-facing flow and scope boundaries, use `docs/MVP_WORKFLOWS.md` as th
 ## System Overview
 
 ```text
-[Client/UI/CLI]
+[React Frontend/UI/CLI]
      |
      v
 [FastAPI Interfaces]
@@ -37,6 +37,7 @@ For MVP user-facing flow and scope boundaries, use `docs/MVP_WORKFLOWS.md` as th
 
 ## Runtime Components
 
+- Frontend app (React + Vite): intake/workspace UX and API-backed workflows
 - API app: request handling, validation, DI wiring
 - Services: use-case orchestration and business rules
 - Repositories: persistence abstraction + SQLAlchemy implementations
@@ -86,9 +87,9 @@ Future:
 ## Deployment Topologies
 
 1. Local dev:
-- Docker Compose with `postgres`, `flyway`, `app`
+- Docker Compose with `postgres`, `flyway`, `backend`, `frontend`
 
 2. Kubernetes:
-- Helm deployment for app
+- Helm deployments for backend API and frontend web app
 - Optional Postgres dependency for sandbox/dev
 - External managed Postgres preferred for shared/prod environments
