@@ -36,7 +36,9 @@ import {
   validateOutput,
 } from "./api";
 
-type Stage = "intake" | "workspace" | "prompt" | "evaluate" | "hitl";
+type Stage = "intake" | "workspace" | "prompt" | "quality";
+type QualityTab = "run" | "results" | "review" | "improve";
+type PromptSourceMode = "auto" | "manual";
 
 const DEFAULT_USE_CASE = {
   name: "Data Engineering Tutor",
@@ -74,8 +76,10 @@ const DEFAULT_METRICS = `[
 
 export function App() {
   const [stage, setStage] = useState<Stage>("intake");
+  const [qualityTab, setQualityTab] = useState<QualityTab>("run");
   const [status, setStatus] = useState<string>("Ready.");
   const [loading, setLoading] = useState<boolean>(false);
+  const [promptSourceMode, setPromptSourceMode] = useState<PromptSourceMode>("auto");
 
   const [useCases, setUseCases] = useState<Array<{ id: string; name: string }>>([]);
   const [selectedUseCaseId, setSelectedUseCaseId] = useState<string>("");
@@ -135,6 +139,11 @@ export function App() {
     created_at: string;
   }>>([]);
   const [hitlOptimizeResult, setHitlOptimizeResult] = useState<string>("");
+  const [manualBootstrapPrompt, setManualBootstrapPrompt] = useState<string>(
+    "You are an expert assistant.\nUser question: {{question}}\nReturn a concise answer.",
+  );
+  const [optimizedCandidateVersionId, setOptimizedCandidateVersionId] = useState<string>("");
+  const [optimizedCandidateTemplate, setOptimizedCandidateTemplate] = useState<string>("");
 
   useEffect(() => {
     void refreshUseCases();
@@ -264,16 +273,44 @@ export function App() {
 
   async function runIntakeBootstrap() {
     setLoading(true);
-    setStatus("Creating use case, schema, and generated prompt...");
+    setStatus("Creating use case and initializing prompt...");
     try {
       const useCase = await createUseCase(DEFAULT_USE_CASE);
       const schema = await createOutputSchema(DEFAULT_SCHEMA);
-      await generatePrompt({ use_case_id: useCase.id, output_schema_id: schema.id });
+      if (promptSourceMode === "auto") {
+        const generated = await generatePrompt({ use_case_id: useCase.id, output_schema_id: schema.id });
+        setSelectedPromptSpecId(generated.prompt_spec_id);
+        setSelectedPromptVersionId(generated.prompt_version_id);
+      } else {
+        const spec = await createPromptSpec({
+          use_case_id: useCase.id,
+          output_schema_id: schema.id,
+          instruction_blocks: [{ role: "system", text: "Follow user constraints and keep output structured." }],
+          tool_policy: {},
+          rag_policy: {},
+        });
+        const variables = versionVariables
+          .split(",")
+          .map((item) => item.trim())
+          .filter((item) => item.length > 0);
+        const version = await createPromptVersion({
+          prompt_spec_id: spec.id,
+          semantic_version: "0.0.1",
+          text_template: manualBootstrapPrompt,
+          variables,
+        });
+        setSelectedPromptSpecId(spec.id);
+        setSelectedPromptVersionId(version.id);
+      }
       setSelectedUseCaseId(useCase.id);
       await Promise.all([refreshUseCases(), refreshOutputSchemas()]);
-      await loadWorkspace(useCase.id);
-      setStage("workspace");
-      setStatus("Intake bootstrap complete.");
+      await Promise.all([loadWorkspace(useCase.id), loadPromptSpecs(useCase.id), loadEvalSuites(useCase.id)]);
+      setStage("prompt");
+      setStatus(
+        promptSourceMode === "auto"
+          ? "Intake complete with AI-generated prompt."
+          : "Intake complete with user-authored prompt.",
+      );
     } catch (error) {
       setStatus(String(error));
     } finally {
@@ -414,17 +451,22 @@ export function App() {
     }
   }
 
-  async function openEvaluation() {
+  async function openQualityGate(initialTab: QualityTab = "run") {
     if (!selectedUseCaseId) {
       setStatus("Select a use case first.");
       return;
     }
     setLoading(true);
-    setStatus("Loading evaluation workspace...");
+    setStatus("Loading quality gate...");
     try {
-      await Promise.all([loadPromptSpecs(selectedUseCaseId), loadEvalSuites(selectedUseCaseId)]);
-      setStage("evaluate");
-      setStatus("Evaluation workspace loaded.");
+      await Promise.all([
+        loadPromptSpecs(selectedUseCaseId),
+        loadEvalSuites(selectedUseCaseId),
+        refreshReviewQueueAndEvents(),
+      ]);
+      setQualityTab(initialTab);
+      setStage("quality");
+      setStatus("Quality gate loaded.");
     } catch (error) {
       setStatus(String(error));
     } finally {
@@ -507,6 +549,12 @@ export function App() {
       });
       setOptimizeResult(JSON.stringify(result, null, 2));
       await loadPromptVersions(selectedPromptSpecId);
+      setSelectedPromptVersionId(result.best_prompt_version_id);
+      const refreshed = await listPromptVersions(selectedPromptSpecId);
+      const matched = refreshed.find((item) => item.id === result.best_prompt_version_id);
+      setOptimizedCandidateVersionId(result.best_prompt_version_id);
+      setOptimizedCandidateTemplate(matched?.text_template ?? "");
+      setQualityTab("improve");
       setStatus("Optimization completed.");
     } catch (error) {
       setStatus(String(error));
@@ -515,13 +563,8 @@ export function App() {
     }
   }
 
-  async function openHitl() {
-    setLoading(true);
-    setStatus("Loading HITL review queue...");
+  async function refreshReviewQueueAndEvents() {
     try {
-      if (selectedUseCaseId) {
-        await Promise.all([loadPromptSpecs(selectedUseCaseId), loadEvalSuites(selectedUseCaseId)]);
-      }
       const minScore = Number(reviewMinScore);
       const [items, events] = await Promise.all([
         getReviewQueue({ min_score: minScore, limit: 50 }),
@@ -538,12 +581,9 @@ export function App() {
         })),
       );
       setSelectedQueueRunId(items[0]?.run_id ?? "");
-      setStage("hitl");
-      setStatus("HITL queue loaded.");
+      setStatus("Review queue refreshed.");
     } catch (error) {
       setStatus(String(error));
-    } finally {
-      setLoading(false);
     }
   }
 
@@ -567,7 +607,7 @@ export function App() {
         context_json: {},
       });
       setFeedbackResult(JSON.stringify(feedback, null, 2));
-      await openHitl();
+      await refreshReviewQueueAndEvents();
       setStatus("Feedback submitted.");
     } catch (error) {
       setStatus(String(error));
@@ -595,6 +635,12 @@ export function App() {
       });
       setHitlOptimizeResult(JSON.stringify(result, null, 2));
       await loadPromptVersions(selectedPromptSpecId);
+      setSelectedPromptVersionId(result.best_prompt_version_id);
+      const refreshed = await listPromptVersions(selectedPromptSpecId);
+      const matched = refreshed.find((item) => item.id === result.best_prompt_version_id);
+      setOptimizedCandidateVersionId(result.best_prompt_version_id);
+      setOptimizedCandidateTemplate(matched?.text_template ?? "");
+      setQualityTab("improve");
       setStatus("HITL optimization completed.");
     } catch (error) {
       setStatus(String(error));
@@ -623,6 +669,82 @@ export function App() {
     }
   }
 
+  async function saveEditedOptimizedPrompt() {
+    if (!selectedPromptSpecId) {
+      setStatus("Select a prompt spec first.");
+      return;
+    }
+    if (!optimizedCandidateTemplate.trim()) {
+      setStatus("Optimized prompt text is empty.");
+      return;
+    }
+    setLoading(true);
+    setStatus("Saving edited optimized prompt...");
+    try {
+      const version = await createPromptVersion({
+        prompt_spec_id: selectedPromptSpecId,
+        semantic_version: `0.0.${promptVersions.length + 1}`,
+        text_template: optimizedCandidateTemplate,
+        variables: versionVariables
+          .split(",")
+          .map((item) => item.trim())
+          .filter((item) => item.length > 0),
+        parent_version_id: optimizedCandidateVersionId || selectedPromptVersionId || null,
+        mutation_metadata: {
+          origin: "optimized_user_edited",
+          source_version_id: optimizedCandidateVersionId || selectedPromptVersionId || null,
+        },
+      });
+      await loadPromptVersions(selectedPromptSpecId);
+      setSelectedPromptVersionId(version.id);
+      setStatus("Edited optimized prompt saved as a new version.");
+    } catch (error) {
+      setStatus(String(error));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const metricCards = useMemo(() => {
+    return evaluationResults.map((result) => {
+      const lower = result.metric_name.toLowerCase();
+      const isJudge = lower.includes("judge");
+      const definition = isJudge
+        ? "Assesses instruction adherence and answer quality using an LLM rubric."
+        : "Checks deterministic constraints such as structure/keyword rules.";
+      const threshold = isJudge ? 0.75 : 0.9;
+      const weight = isJudge ? 0.5 : 0.5;
+      return {
+        id: result.id,
+        name: result.metric_name,
+        type: isJudge ? "llm_judge" : "deterministic",
+        definition,
+        method: isJudge ? "rubric quality_v1" : "rule-based validator",
+        threshold,
+        weight,
+        score: result.score,
+        pass: result.score >= threshold,
+        evidence: result.failure_tags.length > 0 ? result.failure_tags.join(", ") : "No failure tags",
+      };
+    });
+  }, [evaluationResults]);
+
+  const recommendation = useMemo(() => {
+    if (evaluationResults.length === 0) {
+      return "Run Quality Gate to get a recommendation.";
+    }
+    const overall =
+      evaluationResults.reduce((acc, item) => acc + Number(item.score || 0), 0) /
+      Math.max(evaluationResults.length, 1);
+    if (overall >= 0.82) {
+      return `Overall ${overall.toFixed(3)}. Recommended action: Promote candidate.`;
+    }
+    if (overall >= 0.7) {
+      return `Overall ${overall.toFixed(3)}. Recommended action: Generate improved candidate and re-test.`;
+    }
+    return `Overall ${overall.toFixed(3)}. Recommended action: Send low-score runs to Needs Review, apply feedback, then re-test.`;
+  }, [evaluationResults]);
+
   const workspaceSummary = useMemo(() => {
     if (!workspace) {
       return "No workspace loaded yet.";
@@ -643,14 +765,13 @@ export function App() {
           <button className={stage === "intake" ? "active" : ""} onClick={() => setStage("intake")}>Intake</button>
           <button className={stage === "workspace" ? "active" : ""} onClick={() => setStage("workspace")}>Workspace</button>
           <button className={stage === "prompt" ? "active" : ""} onClick={() => setStage("prompt")}>Prompt Studio</button>
-          <button className={stage === "evaluate" ? "active" : ""} onClick={() => setStage("evaluate")}>Evaluate</button>
-          <button className={stage === "hitl" ? "active" : ""} onClick={() => setStage("hitl")}>HITL</button>
+          <button className={stage === "quality" ? "active" : ""} onClick={() => setStage("quality")}>Quality Gate</button>
         </aside>
 
         <div className="content">
           <article className="panel">
-            <h1 className="title">MVP Frontend (F1 to F5)</h1>
-            <p className="sub">Intake, prompt authoring, evaluation, optimization, and HITL feedback loop.</p>
+            <h1 className="title">MVP Frontend (SPA Quality Gate)</h1>
+            <p className="sub">Intake, prompt authoring, quality evaluation, review loop, and iterative optimization.</p>
           </article>
 
           <article className="panel cards-2">
@@ -691,7 +812,24 @@ export function App() {
             <article className="panel cards-2">
               <section className="card stack">
                 <h3>Quick Bootstrap</h3>
-                <p className="meta">Creates default use case + output schema + generated prompt in one flow.</p>
+                <p className="meta">Create use case + schema and initialize with AI-generated or user-authored prompt.</p>
+                <label className="meta">Prompt Source</label>
+                <select
+                  className="input"
+                  value={promptSourceMode}
+                  onChange={(e) => setPromptSourceMode(e.target.value as PromptSourceMode)}
+                >
+                  <option value="auto">Auto-generate from use case</option>
+                  <option value="manual">Use my own prompt</option>
+                </select>
+                {promptSourceMode === "manual" && (
+                  <textarea
+                    className="textarea"
+                    value={manualBootstrapPrompt}
+                    onChange={(e) => setManualBootstrapPrompt(e.target.value)}
+                    placeholder="Paste your initial prompt template here"
+                  />
+                )}
                 <button className="btn primary" onClick={runIntakeBootstrap} disabled={loading}>
                   {loading ? "Working..." : "Run Intake Bootstrap"}
                 </button>
@@ -746,11 +884,8 @@ export function App() {
                 <button className="btn primary" disabled={!selectedUseCaseId || loading} onClick={hydratePromptStudio}>
                   Open Prompt Studio
                 </button>
-                <button className="btn secondary" disabled={!selectedUseCaseId || loading} onClick={openEvaluation}>
-                  Open Evaluation
-                </button>
-                <button className="btn secondary" disabled={loading} onClick={openHitl}>
-                  Open HITL
+                <button className="btn secondary" disabled={!selectedUseCaseId || loading} onClick={() => openQualityGate("run")}>
+                  Open Quality Gate
                 </button>
               </div>
             </article>
@@ -872,6 +1007,11 @@ export function App() {
 
               <article className="panel">
                 <h3>Recent Prompt Runs</h3>
+                <div className="btns" style={{ marginBottom: 12 }}>
+                  <button className="btn primary" disabled={!selectedUseCaseId || loading} onClick={() => openQualityGate("run")}>
+                    Open Quality Gate
+                  </button>
+                </div>
                 <table className="table">
                   <thead>
                     <tr>
@@ -901,200 +1041,221 @@ export function App() {
             </>
           )}
 
-          {stage === "evaluate" && (
+          {stage === "quality" && (
             <>
-              <article className="panel cards-2">
-                <section className="card stack">
-                  <h3>1. Evaluation Suite</h3>
-                  <input className="input" value={evalSuiteName} onChange={(e) => setEvalSuiteName(e.target.value)} placeholder="suite name" />
-                  <input className="input" value={evalDatasetRef} onChange={(e) => setEvalDatasetRef(e.target.value)} placeholder="dataset ref" />
-                  <textarea className="textarea" value={evalCasesText} onChange={(e) => setEvalCasesText(e.target.value)} />
-                  <textarea className="textarea" value={evalMetricsText} onChange={(e) => setEvalMetricsText(e.target.value)} />
-                  <div className="btns">
-                    <button className="btn secondary" disabled={!selectedUseCaseId || loading} onClick={createSuite}>Create Eval Suite</button>
-                    <button className="btn secondary" disabled={!selectedUseCaseId || loading} onClick={() => selectedUseCaseId && loadEvalSuites(selectedUseCaseId)}>Refresh Suites</button>
-                  </div>
-                </section>
-
-                <section className="card stack">
-                  <h3>2. Run and Optimize</h3>
-                  <select className="input" value={selectedEvalSuiteId} onChange={(e) => setSelectedEvalSuiteId(e.target.value)}>
-                    <option value="">Select eval suite</option>
-                    {evalSuites.map((suite) => (
-                      <option key={suite.id} value={suite.id}>{suite.name}</option>
-                    ))}
-                  </select>
-                  <select className="input" value={selectedPromptVersionId} onChange={(e) => setSelectedPromptVersionId(e.target.value)}>
-                    <option value="">Select prompt version</option>
-                    {promptVersions.map((item) => (
-                      <option key={item.id} value={item.id}>{item.semantic_version} | {item.status}</option>
-                    ))}
-                  </select>
-                  <div className="btns">
-                    <button className="btn primary" disabled={!selectedEvalSuiteId || !selectedPromptVersionId || loading} onClick={runSuiteEvaluation}>Run Evaluation</button>
-                    <button className="btn secondary" disabled={!selectedEvalSuiteId || !selectedPromptSpecId || loading} onClick={runOptimization}>Optimize Prompt</button>
-                  </div>
-                  <div className="code">{optimizeResult || "Optimization result will appear here."}</div>
-                </section>
-              </article>
-
               <article className="panel">
-                <h3>Evaluation Results</h3>
-                <p className="meta">Latest run: {latestEvaluationRunId || "none"}</p>
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>Metric</th>
-                      <th>Score</th>
-                      <th>Confidence</th>
-                      <th>Tags</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {evaluationResults.length === 0 && (
-                      <tr>
-                        <td colSpan={4}>No evaluation results yet.</td>
-                      </tr>
-                    )}
-                    {evaluationResults.map((item) => (
-                      <tr key={item.id}>
-                        <td>{item.metric_name}</td>
-                        <td>{item.score}</td>
-                        <td>{item.confidence ?? ""}</td>
-                        <td>{item.failure_tags.join(", ")}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                <div className="btns" style={{ marginTop: 12 }}>
-                  <button
-                    className="btn secondary"
-                    disabled={!selectedPromptVersionId || loading}
-                    onClick={() => setSelectedVersionStatus("candidate")}
-                  >
-                    Mark Candidate
-                  </button>
-                  <button
-                    className="btn secondary"
-                    disabled={!selectedPromptVersionId || loading}
-                    onClick={() => setSelectedVersionStatus("draft")}
-                  >
-                    Mark Draft
-                  </button>
-                  <button
-                    className="btn primary"
-                    disabled={!selectedPromptVersionId || loading}
-                    onClick={() => setSelectedVersionStatus("promoted")}
-                  >
-                    Promote Selected Version
-                  </button>
-                </div>
-              </article>
-            </>
-          )}
-
-          {stage === "hitl" && (
-            <>
-              <article className="panel cards-2">
-                <section className="card stack">
-                  <h3>1. Review Queue</h3>
-                  <input className="input" value={reviewMinScore} onChange={(e) => setReviewMinScore(e.target.value)} placeholder="min score" />
-                  <button className="btn secondary" disabled={loading} onClick={openHitl}>Load Queue</button>
-                  <select className="input" value={selectedQueueRunId} onChange={(e) => setSelectedQueueRunId(e.target.value)}>
-                    <option value="">Select run</option>
-                    {reviewQueue.map((item) => (
-                      <option key={item.run_id} value={item.run_id}>
-                        {item.run_id.slice(0, 8)} | {item.metric_name}={item.score}
-                      </option>
-                    ))}
-                  </select>
-                </section>
-
-                <section className="card stack">
-                  <h3>2. Submit Feedback</h3>
-                  <select className="input" value={feedbackDecision} onChange={(e) => setFeedbackDecision(e.target.value)}>
-                    <option value="approve">approve</option>
-                    <option value="revise">revise</option>
-                    <option value="reject">reject</option>
-                    <option value="escalate">escalate</option>
-                  </select>
-                  <input className="input" value={feedbackRating} onChange={(e) => setFeedbackRating(e.target.value)} placeholder="rating 1-5" />
-                  <textarea className="textarea" value={feedbackCorrection} onChange={(e) => setFeedbackCorrection(e.target.value)} placeholder="correction text" />
-                  <textarea className="textarea" value={feedbackNotes} onChange={(e) => setFeedbackNotes(e.target.value)} placeholder="review notes" />
-                  <button className="btn primary" disabled={!selectedQueueRunId || loading} onClick={submitFeedback}>Submit Feedback</button>
-                  <div className="code">{feedbackResult || "Feedback response will appear here."}</div>
-                </section>
-              </article>
-
-              <article className="panel">
-                <h3>3. Optimize From Feedback</h3>
+                <h3>Quality Gate</h3>
+                <p className="meta">Unified run, results, human review, and improve workflow.</p>
                 <div className="btns">
-                  <button className="btn secondary" disabled={!selectedPromptSpecId || !selectedEvalSuiteId || loading} onClick={runHitlOptimization}>
-                    Run Optimize From Feedback
-                  </button>
+                  <button className={qualityTab === "run" ? "btn primary" : "btn secondary"} onClick={() => setQualityTab("run")}>Run</button>
+                  <button className={qualityTab === "results" ? "btn primary" : "btn secondary"} onClick={() => setQualityTab("results")}>Results</button>
+                  <button className={qualityTab === "review" ? "btn primary" : "btn secondary"} onClick={() => setQualityTab("review")}>Needs Review</button>
+                  <button className={qualityTab === "improve" ? "btn primary" : "btn secondary"} onClick={() => setQualityTab("improve")}>Improve + Re-test</button>
                 </div>
-                <div className="code">{hitlOptimizeResult || "HITL optimization result will appear here."}</div>
+                <div className="code" style={{ marginTop: 12 }}>{recommendation}</div>
               </article>
 
-              <article className="panel">
-                <h3>Queue Items</h3>
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>Run</th>
-                      <th>Metric</th>
-                      <th>Score</th>
-                      <th>Output</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {reviewQueue.length === 0 && (
-                      <tr>
-                        <td colSpan={4}>No review items.</td>
-                      </tr>
-                    )}
-                    {reviewQueue.map((item) => (
-                      <tr key={item.run_id}>
-                        <td>{item.run_id.slice(0, 8)}</td>
-                        <td>{item.metric_name}</td>
-                        <td>{item.score}</td>
-                        <td>{(item.output_text ?? "").slice(0, 80)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </article>
+              {qualityTab === "run" && (
+                <article className="panel cards-2">
+                  <section className="card stack">
+                    <h3>Quality Profile</h3>
+                    <input className="input" value={evalSuiteName} onChange={(e) => setEvalSuiteName(e.target.value)} placeholder="profile name" />
+                    <input className="input" value={evalDatasetRef} onChange={(e) => setEvalDatasetRef(e.target.value)} placeholder="dataset ref" />
+                    <textarea className="textarea" value={evalCasesText} onChange={(e) => setEvalCasesText(e.target.value)} />
+                    <textarea className="textarea" value={evalMetricsText} onChange={(e) => setEvalMetricsText(e.target.value)} />
+                    <div className="btns">
+                      <button className="btn secondary" disabled={!selectedUseCaseId || loading} onClick={createSuite}>Create Quality Profile</button>
+                      <button className="btn secondary" disabled={!selectedUseCaseId || loading} onClick={() => selectedUseCaseId && loadEvalSuites(selectedUseCaseId)}>Refresh Profiles</button>
+                    </div>
+                  </section>
+                  <section className="card stack">
+                    <h3>Run Quality Gate</h3>
+                    <select className="input" value={selectedEvalSuiteId} onChange={(e) => setSelectedEvalSuiteId(e.target.value)}>
+                      <option value="">Select quality profile</option>
+                      {evalSuites.map((suite) => (
+                        <option key={suite.id} value={suite.id}>{suite.name}</option>
+                      ))}
+                    </select>
+                    <select className="input" value={selectedPromptVersionId} onChange={(e) => setSelectedPromptVersionId(e.target.value)}>
+                      <option value="">Select prompt version</option>
+                      {promptVersions.map((item) => (
+                        <option key={item.id} value={item.id}>{item.semantic_version} | {item.status}</option>
+                      ))}
+                    </select>
+                    <div className="btns">
+                      <button className="btn primary" disabled={!selectedEvalSuiteId || !selectedPromptVersionId || loading} onClick={runSuiteEvaluation}>Run Quality Gate</button>
+                      <button className="btn secondary" disabled={!selectedEvalSuiteId || !selectedPromptSpecId || loading} onClick={runOptimization}>Generate Improved Candidate</button>
+                    </div>
+                    <div className="code">{optimizeResult || "Optimization result will appear here."}</div>
+                  </section>
+                </article>
+              )}
 
-              <article className="panel">
-                <h3>Feedback Events</h3>
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>ID</th>
-                      <th>Decision</th>
-                      <th>Rating</th>
-                      <th>Run</th>
-                      <th>Created</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {feedbackEvents.length === 0 && (
-                      <tr>
-                        <td colSpan={5}>No feedback events yet.</td>
-                      </tr>
-                    )}
-                    {feedbackEvents.map((item) => (
-                      <tr key={item.id}>
-                        <td>{item.id.slice(0, 8)}</td>
-                        <td>{item.decision ?? ""}</td>
-                        <td>{item.rating ?? ""}</td>
-                        <td>{item.run_id ? item.run_id.slice(0, 8) : ""}</td>
-                        <td>{new Date(item.created_at).toLocaleString()}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </article>
+              {qualityTab === "results" && (
+                <>
+                  <article className="panel">
+                    <h3>Metric Explainability</h3>
+                    <p className="meta">Latest run: {latestEvaluationRunId || "none"}</p>
+                    <table className="table">
+                      <thead>
+                        <tr>
+                          <th>Metric</th>
+                          <th>Type</th>
+                          <th>Method</th>
+                          <th>Threshold</th>
+                          <th>Weight</th>
+                          <th>Score</th>
+                          <th>Pass</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {metricCards.length === 0 && (
+                          <tr>
+                            <td colSpan={7}>No evaluation results yet.</td>
+                          </tr>
+                        )}
+                        {metricCards.map((item) => (
+                          <tr key={item.id}>
+                            <td>{item.name}</td>
+                            <td>{item.type}</td>
+                            <td>{item.method}</td>
+                            <td>{item.threshold}</td>
+                            <td>{item.weight}</td>
+                            <td>{item.score}</td>
+                            <td>{item.pass ? "yes" : "no"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    <div className="code" style={{ marginTop: 12 }}>
+                      {metricCards.map((item) => `${item.name}: ${item.definition}. Evidence: ${item.evidence}`).join("\n") || "Run evaluation to see metric explanations."}
+                    </div>
+                    <div className="btns" style={{ marginTop: 12 }}>
+                      <button className="btn secondary" disabled={!selectedPromptVersionId || loading} onClick={() => setSelectedVersionStatus("candidate")}>Mark Candidate</button>
+                      <button className="btn secondary" disabled={!selectedPromptVersionId || loading} onClick={() => setSelectedVersionStatus("draft")}>Mark Draft</button>
+                      <button className="btn primary" disabled={!selectedPromptVersionId || loading} onClick={() => setSelectedVersionStatus("promoted")}>Promote Selected Version</button>
+                    </div>
+                  </article>
+                </>
+              )}
+
+              {qualityTab === "review" && (
+                <>
+                  <article className="panel cards-2">
+                    <section className="card stack">
+                      <h3>Needs Review Queue</h3>
+                      <input className="input" value={reviewMinScore} onChange={(e) => setReviewMinScore(e.target.value)} placeholder="min score" />
+                      <button className="btn secondary" disabled={loading} onClick={refreshReviewQueueAndEvents}>Refresh Queue</button>
+                      <select className="input" value={selectedQueueRunId} onChange={(e) => setSelectedQueueRunId(e.target.value)}>
+                        <option value="">Select run</option>
+                        {reviewQueue.map((item) => (
+                          <option key={item.run_id} value={item.run_id}>
+                            {item.run_id.slice(0, 8)} | {item.metric_name}={item.score}
+                          </option>
+                        ))}
+                      </select>
+                    </section>
+                    <section className="card stack">
+                      <h3>Reviewer Decision</h3>
+                      <select className="input" value={feedbackDecision} onChange={(e) => setFeedbackDecision(e.target.value)}>
+                        <option value="approve">approve</option>
+                        <option value="revise">revise</option>
+                        <option value="reject">reject</option>
+                        <option value="escalate">escalate</option>
+                      </select>
+                      <input className="input" value={feedbackRating} onChange={(e) => setFeedbackRating(e.target.value)} placeholder="rating 1-5" />
+                      <textarea className="textarea" value={feedbackCorrection} onChange={(e) => setFeedbackCorrection(e.target.value)} placeholder="correction text" />
+                      <textarea className="textarea" value={feedbackNotes} onChange={(e) => setFeedbackNotes(e.target.value)} placeholder="review notes" />
+                      <button className="btn primary" disabled={!selectedQueueRunId || loading} onClick={submitFeedback}>Submit Feedback</button>
+                      <div className="code">{feedbackResult || "Feedback response will appear here."}</div>
+                    </section>
+                  </article>
+                  <article className="panel">
+                    <h3>Queue Items</h3>
+                    <table className="table">
+                      <thead>
+                        <tr>
+                          <th>Run</th>
+                          <th>Metric</th>
+                          <th>Score</th>
+                          <th>Output</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {reviewQueue.length === 0 && (
+                          <tr>
+                            <td colSpan={4}>No review items.</td>
+                          </tr>
+                        )}
+                        {reviewQueue.map((item) => (
+                          <tr key={item.run_id}>
+                            <td>{item.run_id.slice(0, 8)}</td>
+                            <td>{item.metric_name}</td>
+                            <td>{item.score}</td>
+                            <td>{(item.output_text ?? "").slice(0, 80)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </article>
+                </>
+              )}
+
+              {qualityTab === "improve" && (
+                <>
+                  <article className="panel cards-2">
+                    <section className="card stack">
+                      <h3>AI Improve</h3>
+                      <p className="meta">Generate candidate from eval + feedback and move directly into manual refinement.</p>
+                      <div className="btns">
+                        <button className="btn secondary" disabled={!selectedPromptSpecId || !selectedEvalSuiteId || loading} onClick={runOptimization}>Generate Improved Candidate</button>
+                        <button className="btn secondary" disabled={!selectedPromptSpecId || !selectedEvalSuiteId || loading} onClick={runHitlOptimization}>Improve From Review</button>
+                      </div>
+                      <div className="code">{hitlOptimizeResult || optimizeResult || "Improvement result will appear here."}</div>
+                    </section>
+                    <section className="card stack">
+                      <h3>Inline Prompt Editor</h3>
+                      <p className="meta">Edit AI candidate before re-testing. Saved as a new prompt version.</p>
+                      <textarea className="textarea" value={optimizedCandidateTemplate} onChange={(e) => setOptimizedCandidateTemplate(e.target.value)} />
+                      <div className="btns">
+                        <button className="btn primary" disabled={!optimizedCandidateTemplate.trim() || loading} onClick={saveEditedOptimizedPrompt}>Save Edited Version</button>
+                        <button className="btn secondary" disabled={!selectedEvalSuiteId || !selectedPromptVersionId || loading} onClick={runSuiteEvaluation}>Re-test Saved Version</button>
+                      </div>
+                    </section>
+                  </article>
+
+                  <article className="panel">
+                    <h3>Feedback Events</h3>
+                    <table className="table">
+                      <thead>
+                        <tr>
+                          <th>ID</th>
+                          <th>Decision</th>
+                          <th>Rating</th>
+                          <th>Run</th>
+                          <th>Created</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {feedbackEvents.length === 0 && (
+                          <tr>
+                            <td colSpan={5}>No feedback events yet.</td>
+                          </tr>
+                        )}
+                        {feedbackEvents.map((item) => (
+                          <tr key={item.id}>
+                            <td>{item.id.slice(0, 8)}</td>
+                            <td>{item.decision ?? ""}</td>
+                            <td>{item.rating ?? ""}</td>
+                            <td>{item.run_id ? item.run_id.slice(0, 8) : ""}</td>
+                            <td>{new Date(item.created_at).toLocaleString()}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </article>
+                </>
+              )}
             </>
           )}
 
