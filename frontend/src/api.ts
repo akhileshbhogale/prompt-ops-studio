@@ -62,6 +62,53 @@ export type WorkspaceSnapshot = {
   };
 };
 
+export type OutputSchema = {
+  id: string;
+  name: string;
+  version: string;
+  schema_json: Record<string, unknown>;
+  created_at: string;
+};
+
+export type PromptSpec = {
+  id: string;
+  use_case_id: string;
+  schema_id: string | null;
+  output_schema_id: string | null;
+  instruction_blocks: Array<Record<string, unknown>>;
+  tool_policy: Record<string, unknown>;
+  rag_policy: Record<string, unknown>;
+  created_at: string;
+};
+
+export type PromptVersion = {
+  id: string;
+  prompt_spec_id: string;
+  semantic_version: string;
+  text_template: string;
+  variables: string[];
+  parent_version_id: string | null;
+  mutation_metadata: Record<string, unknown>;
+  status: string;
+  created_at: string;
+};
+
+export type PromptRun = {
+  id: string;
+  prompt_version_id: string;
+  model_provider: string;
+  model_name: string;
+  params_json: Record<string, unknown>;
+  input_payload_json: Record<string, unknown>;
+  input_hash: string | null;
+  output_text: string | null;
+  tokens_in: number | null;
+  tokens_out: number | null;
+  latency_ms: number | null;
+  cost_usd: number | null;
+  created_at: string;
+};
+
 export async function listUseCases(): Promise<UseCase[]> {
   return apiRequest<UseCase[]>("/use-cases");
 }
@@ -89,6 +136,88 @@ export async function createOutputSchema(payload: {
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+export async function listOutputSchemas(): Promise<OutputSchema[]> {
+  return apiRequest<OutputSchema[]>("/output-schemas");
+}
+
+export async function createPromptSpec(payload: {
+  use_case_id: string;
+  schema_id?: string | null;
+  output_schema_id?: string | null;
+  instruction_blocks?: Array<Record<string, unknown>>;
+  tool_policy?: Record<string, unknown>;
+  rag_policy?: Record<string, unknown>;
+}): Promise<PromptSpec> {
+  return apiRequest<PromptSpec>("/prompt-specs", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function listPromptSpecs(useCaseId: string): Promise<PromptSpec[]> {
+  return apiRequest<PromptSpec[]>(`/prompt-specs?use_case_id=${encodeURIComponent(useCaseId)}`);
+}
+
+export async function createPromptVersion(payload: {
+  prompt_spec_id: string;
+  semantic_version: string;
+  text_template: string;
+  variables?: string[] | null;
+  parent_version_id?: string | null;
+  mutation_metadata?: Record<string, unknown>;
+  status?: string;
+}): Promise<PromptVersion> {
+  return apiRequest<PromptVersion>("/prompt-versions", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function listPromptVersions(promptSpecId: string): Promise<PromptVersion[]> {
+  return apiRequest<PromptVersion[]>(
+    `/prompt-versions?prompt_spec_id=${encodeURIComponent(promptSpecId)}`,
+  );
+}
+
+export async function renderPrompt(
+  promptVersionId: string,
+  payload: { inputs: Record<string, unknown> },
+): Promise<{ rendered_prompt: string }> {
+  return apiRequest<{ rendered_prompt: string }>(`/prompt-versions/${promptVersionId}/render`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function validateOutput(
+  promptVersionId: string,
+  payload: { output_payload: Record<string, unknown> },
+): Promise<{ valid: boolean }> {
+  return apiRequest<{ valid: boolean }>(`/prompt-versions/${promptVersionId}/validate-output`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function executePromptRun(payload: {
+  prompt_version_id: string;
+  inputs?: Record<string, unknown>;
+  model_provider?: string | null;
+  model_name?: string | null;
+  params_json?: Record<string, unknown>;
+}): Promise<PromptRun> {
+  return apiRequest<PromptRun>("/prompt-runs/execute", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function listPromptRuns(promptVersionId: string): Promise<PromptRun[]> {
+  return apiRequest<PromptRun[]>(
+    `/prompt-runs?prompt_version_id=${encodeURIComponent(promptVersionId)}`,
+  );
 }
 
 export async function generatePrompt(payload: {
