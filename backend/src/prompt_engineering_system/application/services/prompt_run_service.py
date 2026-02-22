@@ -9,6 +9,7 @@ from prompt_engineering_system.core.config import Settings
 from prompt_engineering_system.domain.entities import ModelRun
 from prompt_engineering_system.domain.repositories import ModelRunRepository
 from prompt_engineering_system.infrastructure.adapters.llm import LLMAdapterRegistry
+from prompt_engineering_system.infrastructure.observability import ObservabilityTracer
 
 
 class PromptRunService:
@@ -19,11 +20,13 @@ class PromptRunService:
         prompt_version_service: PromptVersionService,
         adapter_registry: LLMAdapterRegistry,
         settings: Settings,
+        tracer: ObservabilityTracer | None = None,
     ) -> None:
         self._model_run_repository = model_run_repository
         self._prompt_version_service = prompt_version_service
         self._adapter_registry = adapter_registry
         self._settings = settings
+        self._tracer = tracer
 
     def execute_prompt_run(
         self,
@@ -39,7 +42,10 @@ class PromptRunService:
         params = params_json or {}
         adapter = self._adapter_registry.get(provider)
         if adapter is None:
-            raise ExternalServiceError(f"Unsupported model provider: {provider}")
+            supported = ", ".join(self._adapter_registry.providers())
+            raise ExternalServiceError(
+                f"Unsupported model provider: {provider}. Supported providers: {supported}"
+            )
 
         rendered_prompt = self._prompt_version_service.render_prompt(
             prompt_version_id=prompt_version_id,
@@ -59,7 +65,7 @@ class PromptRunService:
                     timeout_ms=self._settings.model_timeout_ms,
                 )
                 elapsed_ms = int((time.perf_counter() - started) * 1000)
-                return self._model_run_repository.create(
+                created = self._model_run_repository.create(
                     prompt_version_id=prompt_version_id,
                     model_provider=provider,
                     model_name=model,
@@ -72,9 +78,41 @@ class PromptRunService:
                     latency_ms=elapsed_ms,
                     cost_usd=result.cost_usd,
                 )
+                self._record_trace(
+                    name="prompt_run.execute",
+                    input_payload={
+                        "prompt_version_id": str(prompt_version_id),
+                        "provider": provider,
+                        "model": model,
+                        "inputs": inputs,
+                    },
+                    output_payload={
+                        "run_id": str(created.id),
+                        "tokens_in": created.tokens_in,
+                        "tokens_out": created.tokens_out,
+                        "latency_ms": created.latency_ms,
+                    },
+                    metadata={"status": "success"},
+                )
+                return created
             except Exception as exc:  # noqa: BLE001
                 last_error = exc
-        raise ExternalServiceError(f"Model invocation failed after retries: {last_error}")
+        self._record_trace(
+            name="prompt_run.execute",
+            input_payload={
+                "prompt_version_id": str(prompt_version_id),
+                "provider": provider,
+                "model": model,
+            },
+            output_payload=None,
+            metadata={"status": "error"},
+            level="ERROR",
+            status_message=str(last_error),
+        )
+        raise ExternalServiceError(
+            "Model invocation failed "
+            f"(provider={provider}, model={model}) after retries: {last_error}"
+        )
 
     def get_model_run(self, model_run_id: UUID) -> ModelRun | None:
         return self._model_run_repository.get_by_id(model_run_id)
@@ -88,3 +126,24 @@ class PromptRunService:
     def _compute_input_hash(prompt: str, params: dict[str, object]) -> str:
         payload = json.dumps({"prompt": prompt, "params": params}, sort_keys=True)
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+    def _record_trace(
+        self,
+        *,
+        name: str,
+        input_payload: dict[str, object],
+        output_payload: dict[str, object] | None,
+        metadata: dict[str, object],
+        level: str = "DEFAULT",
+        status_message: str | None = None,
+    ) -> None:
+        if self._tracer is None:
+            return
+        self._tracer.record(
+            name=name,
+            input_payload=input_payload,
+            output_payload=output_payload,
+            metadata=metadata,
+            level=level,
+            status_message=status_message,
+        )

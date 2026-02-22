@@ -31,12 +31,22 @@ from prompt_engineering_system.domain.repositories import (
 )
 from prompt_engineering_system.infrastructure.db.session import get_db_session
 from prompt_engineering_system.infrastructure.adapters.judge import (
+    BedrockJudgeAdapter,
+    GeminiJudgeAdapter,
     JudgeAdapterRegistry,
+    LocalGGUFJudgeAdapter,
     MockJudgeAdapter,
+    OllamaJudgeAdapter,
+    OpenAIJudgeAdapter,
 )
 from prompt_engineering_system.infrastructure.adapters.llm import (
+    BedrockLLMAdapter,
+    GeminiLLMAdapter,
     LLMAdapterRegistry,
+    LocalGGUFLLMAdapter,
     MockLLMAdapter,
+    OllamaLLMAdapter,
+    OpenAILLMAdapter,
 )
 from prompt_engineering_system.infrastructure.repositories import (
     SQLAlchemyEvalResultRepository,
@@ -49,6 +59,7 @@ from prompt_engineering_system.infrastructure.repositories import (
     SQLAlchemyPromptVersionRepository,
     SQLAlchemyUseCaseRepository,
 )
+from prompt_engineering_system.infrastructure.observability import ObservabilityTracer
 from prompt_engineering_system.workflows import GeneratePromptGraph, OptimizePromptGraph
 
 
@@ -165,35 +176,72 @@ def get_settings_dependency() -> Settings:
 
 
 @lru_cache(maxsize=1)
-def get_adapter_registry() -> LLMAdapterRegistry:
+def get_observability_tracer() -> ObservabilityTracer:
+    settings = get_settings()
+    return ObservabilityTracer.from_settings(settings)
+
+
+@lru_cache(maxsize=1)
+def _build_adapter_registry(local_base_url: str | None, local_api_key: str | None) -> LLMAdapterRegistry:
     registry = LLMAdapterRegistry()
     registry.register("mock", MockLLMAdapter())
+    registry.register("openai", OpenAILLMAdapter())
+    registry.register("gemini", GeminiLLMAdapter())
+    registry.register("bedrock", BedrockLLMAdapter())
+    registry.register("ollama", OllamaLLMAdapter())
+    registry.register(
+        "local_gguf",
+        LocalGGUFLLMAdapter(base_url=local_base_url, api_key=local_api_key),
+    )
     return registry
 
 
 @lru_cache(maxsize=1)
-def get_judge_registry() -> JudgeAdapterRegistry:
+def _build_judge_registry(local_base_url: str | None, local_api_key: str | None) -> JudgeAdapterRegistry:
     registry = JudgeAdapterRegistry()
     registry.register("mock", MockJudgeAdapter())
+    registry.register("openai", OpenAIJudgeAdapter())
+    registry.register("gemini", GeminiJudgeAdapter())
+    registry.register("bedrock", BedrockJudgeAdapter())
+    registry.register("ollama", OllamaJudgeAdapter())
+    registry.register(
+        "local_gguf",
+        LocalGGUFJudgeAdapter(base_url=local_base_url, api_key=local_api_key),
+    )
     return registry
 
 
+def get_adapter_registry(
+    settings: Settings = Depends(get_settings_dependency),
+) -> LLMAdapterRegistry:
+    return _build_adapter_registry(settings.local_llm_base_url, settings.local_llm_api_key)
+
+
+def get_judge_registry(
+    settings: Settings = Depends(get_settings_dependency),
+) -> JudgeAdapterRegistry:
+    return _build_judge_registry(settings.local_llm_base_url, settings.local_llm_api_key)
+
+
 def get_judge_service(
+    registry: JudgeAdapterRegistry = Depends(get_judge_registry),
     settings: Settings = Depends(get_settings_dependency),
 ) -> JudgeService:
-    return JudgeService(registry=get_judge_registry(), settings=settings)
+    return JudgeService(registry=registry, settings=settings)
 
 
 def get_prompt_run_service(
     model_run_repository: ModelRunRepository = Depends(get_model_run_repository),
     prompt_version_service: PromptVersionService = Depends(get_prompt_version_service),
+    adapter_registry: LLMAdapterRegistry = Depends(get_adapter_registry),
     settings: Settings = Depends(get_settings_dependency),
 ) -> PromptRunService:
     return PromptRunService(
         model_run_repository=model_run_repository,
         prompt_version_service=prompt_version_service,
-        adapter_registry=get_adapter_registry(),
+        adapter_registry=adapter_registry,
         settings=settings,
+        tracer=get_observability_tracer(),
     )
 
 
@@ -232,6 +280,7 @@ def get_evaluation_service(
         prompt_version_repository=prompt_version_repository,
         prompt_run_service=prompt_run_service,
         judge_service=judge_service,
+        tracer=get_observability_tracer(),
     )
 
 
@@ -239,11 +288,15 @@ def get_generate_prompt_graph(
     use_case_repository: UseCaseRepository = Depends(get_use_case_repository),
     prompt_spec_service: PromptSpecService = Depends(get_prompt_spec_service),
     prompt_version_service: PromptVersionService = Depends(get_prompt_version_service),
+    adapter_registry: LLMAdapterRegistry = Depends(get_adapter_registry),
+    settings: Settings = Depends(get_settings_dependency),
 ) -> GeneratePromptGraph:
     return GeneratePromptGraph(
         use_case_repository=use_case_repository,
         prompt_spec_service=prompt_spec_service,
         prompt_version_service=prompt_version_service,
+        adapter_registry=adapter_registry,
+        settings=settings,
     )
 
 
@@ -251,11 +304,15 @@ def get_optimize_prompt_graph(
     prompt_spec_service: PromptSpecService = Depends(get_prompt_spec_service),
     prompt_version_service: PromptVersionService = Depends(get_prompt_version_service),
     evaluation_service: EvaluationService = Depends(get_evaluation_service),
+    adapter_registry: LLMAdapterRegistry = Depends(get_adapter_registry),
+    settings: Settings = Depends(get_settings_dependency),
 ) -> OptimizePromptGraph:
     return OptimizePromptGraph(
         prompt_spec_service=prompt_spec_service,
         prompt_version_service=prompt_version_service,
         evaluation_service=evaluation_service,
+        adapter_registry=adapter_registry,
+        settings=settings,
     )
 
 
@@ -266,6 +323,7 @@ def get_prompt_workflow_service(
     return PromptWorkflowService(
         generate_prompt_graph=generate_prompt_graph,
         optimize_prompt_graph=optimize_prompt_graph,
+        tracer=get_observability_tracer(),
     )
 
 
@@ -293,6 +351,7 @@ __all__ = [
     "get_judge_registry",
     "get_judge_service",
     "get_model_run_repository",
+    "get_observability_tracer",
     "get_optimize_prompt_graph",
     "get_output_schema_repository",
     "get_output_schema_service",

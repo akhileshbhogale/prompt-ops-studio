@@ -56,6 +56,11 @@ curl http://localhost:8000/health/readyz
 open http://localhost:8080
 ```
 
+Langfuse (self-hosted via Docker Compose):
+
+- Dashboard URL: `http://localhost:3000`
+- Backend default internal host: `http://langfuse:3000`
+
 ## API (Prototype, Unversioned)
 
 - `POST /use-cases`
@@ -107,6 +112,43 @@ curl -X POST http://localhost:8000/use-cases \
 ```
 
 Prompt template placeholders use `{{variable_name}}` syntax.
+
+Supported model providers in this MVP build:
+
+- `mock` (default)
+- `local_gguf` (OpenAI-compatible local server for GGUF files)
+- `ollama`
+- `openai`
+- `gemini`
+- `bedrock`
+
+Provider credentials/endpoints are read from environment variables (see `.env.example`).
+
+For self-hosted Langfuse tracing:
+
+1. Open `http://localhost:3000` and create/login to your local Langfuse instance.
+2. Create a Langfuse project and copy its `public` and `secret` API keys.
+3. Put those keys in `.env` as `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`.
+4. Restart backend: `docker compose up -d --build backend`.
+
+### Local GGUF Model (llama.cpp) Quickstart
+
+Run an OpenAI-compatible local server from your GGUF file, for example:
+
+```bash
+./llama-server -m /models/Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf --port 8081
+```
+
+Then set:
+
+```bash
+LOCAL_LLM_BASE_URL=http://localhost:8081/v1
+LOCAL_LLM_API_KEY=local
+DEFAULT_MODEL_PROVIDER=local_gguf
+DEFAULT_MODEL_NAME=Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf
+```
+
+You can also choose provider `local_gguf` in the React UI Model Runtime panel.
 
 Evaluation supports deterministic metrics and LLM-as-judge metrics. Example judge metric definition:
 

@@ -20,11 +20,19 @@ class JudgeService:
         selected_model = model_name or self._settings.default_judge_model
         adapter = self._registry.get(selected_provider)
         if adapter is None:
-            raise ExternalServiceError(f"Unsupported judge provider: {selected_provider}")
-        return adapter.evaluate(
-            model_name=selected_model,
-            rubric=rubric,
-            input_payload=input_payload,
-            timeout_ms=self._settings.judge_timeout_ms,
-        )
-
+            supported = ", ".join(self._registry.providers())
+            raise ExternalServiceError(
+                f"Unsupported judge provider: {selected_provider}. Supported providers: {supported}"
+            )
+        try:
+            return adapter.evaluate(
+                model_name=selected_model,
+                rubric=rubric,
+                input_payload=input_payload,
+                timeout_ms=self._settings.judge_timeout_ms,
+            )
+        except Exception as exc:  # noqa: BLE001
+            raise ExternalServiceError(
+                "Judge invocation failed "
+                f"(provider={selected_provider}, model={selected_model}): {exc}"
+            ) from exc

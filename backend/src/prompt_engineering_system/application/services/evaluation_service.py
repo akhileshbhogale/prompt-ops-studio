@@ -11,6 +11,7 @@ from prompt_engineering_system.domain.repositories import (
     EvaluationRunRepository,
     PromptVersionRepository,
 )
+from prompt_engineering_system.infrastructure.observability import ObservabilityTracer
 
 
 class EvaluationService:
@@ -23,6 +24,7 @@ class EvaluationService:
         prompt_version_repository: PromptVersionRepository,
         prompt_run_service: PromptRunService,
         judge_service: JudgeService,
+        tracer: ObservabilityTracer | None = None,
     ) -> None:
         self._eval_suite_repository = eval_suite_repository
         self._evaluation_run_repository = evaluation_run_repository
@@ -30,6 +32,7 @@ class EvaluationService:
         self._prompt_version_repository = prompt_version_repository
         self._prompt_run_service = prompt_run_service
         self._judge_service = judge_service
+        self._tracer = tracer
 
     def run_evaluation(
         self,
@@ -53,6 +56,18 @@ class EvaluationService:
             prompt_version_id=prompt_version_id,
             status="running",
             summary_json={},
+        )
+        self._record_trace(
+            name="evaluation.run",
+            input_payload={
+                "evaluation_run_id": str(evaluation_run.id),
+                "eval_suite_id": str(eval_suite_id),
+                "prompt_version_id": str(prompt_version_id),
+                "model_provider": model_provider,
+                "model_name": model_name,
+            },
+            output_payload=None,
+            metadata={"status": "started"},
         )
 
         recorded_results: list[EvalResult] = []
@@ -92,13 +107,33 @@ class EvaluationService:
                 recorded_results.append(result)
 
         summary = self._build_summary(recorded_results)
-        updated = self._evaluation_run_repository.update_summary(
-            evaluation_run_id=evaluation_run.id,
-            status="completed",
-            summary_json=summary,
-        )
+        try:
+            updated = self._evaluation_run_repository.update_summary(
+                evaluation_run_id=evaluation_run.id,
+                status="completed",
+                summary_json=summary,
+            )
+        except Exception as exc:  # noqa: BLE001
+            self._record_trace(
+                name="evaluation.run",
+                input_payload={"evaluation_run_id": str(evaluation_run.id)},
+                output_payload=None,
+                metadata={"status": "error"},
+                level="ERROR",
+                status_message=str(exc),
+            )
+            raise
         if updated is None:
             raise EntityNotFoundError("Evaluation run not found after update")
+        self._record_trace(
+            name="evaluation.run",
+            input_payload={"evaluation_run_id": str(evaluation_run.id)},
+            output_payload={
+                "summary": summary,
+                "result_count": len(recorded_results),
+            },
+            metadata={"status": "completed"},
+        )
         return updated
 
     def get_evaluation_run(self, evaluation_run_id: UUID) -> EvaluationRun | None:
@@ -179,3 +214,24 @@ class EvaluationService:
             "overall_score": overall,
             "by_metric": by_metric,
         }
+
+    def _record_trace(
+        self,
+        *,
+        name: str,
+        input_payload: dict[str, object],
+        output_payload: dict[str, object] | None,
+        metadata: dict[str, object],
+        level: str = "DEFAULT",
+        status_message: str | None = None,
+    ) -> None:
+        if self._tracer is None:
+            return
+        self._tracer.record(
+            name=name,
+            input_payload=input_payload,
+            output_payload=output_payload,
+            metadata=metadata,
+            level=level,
+            status_message=status_message,
+        )

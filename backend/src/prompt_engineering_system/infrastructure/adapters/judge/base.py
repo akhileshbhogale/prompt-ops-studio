@@ -34,3 +34,5 @@ class JudgeAdapterRegistry:
     def get(self, provider: str) -> JudgeAdapter | None:
         return self._adapters.get(provider)
 
+    def providers(self) -> list[str]:
+        return sorted(self._adapters.keys())

@@ -105,6 +105,9 @@ export function App() {
     "{\"answer\":\"Medallion architecture is a layered data design.\",\"examples\":[\"bronze/silver/gold\"],\"confidence\":0.82}",
   );
   const [validationResult, setValidationResult] = useState<string>("");
+  const [selectedModelProvider, setSelectedModelProvider] = useState<string>("mock");
+  const [selectedModelName, setSelectedModelName] = useState<string>("mock-echo");
+  const [modelParamsText, setModelParamsText] = useState<string>("{}");
 
   const [evalSuites, setEvalSuites] = useState<EvalSuite[]>([]);
   const [selectedEvalSuiteId, setSelectedEvalSuiteId] = useState<string>("");
@@ -181,6 +184,14 @@ export function App() {
       throw new Error("JSON payload must be an array.");
     }
     return parsed as Array<Record<string, unknown>>;
+  }
+
+  function parseOptionalModelParams(text: string): Record<string, unknown> {
+    const trimmed = text.trim();
+    if (!trimmed) {
+      return {};
+    }
+    return parseJsonObject(trimmed);
   }
 
   function normalizeEvalCases(
@@ -348,7 +359,14 @@ export function App() {
     setStatus("Executing prompt run...");
     try {
       const inputs = parseJsonObject(runInputsText);
-      await executePromptRun({ prompt_version_id: selectedPromptVersionId, inputs });
+      const params_json = parseOptionalModelParams(modelParamsText);
+      await executePromptRun({
+        prompt_version_id: selectedPromptVersionId,
+        inputs,
+        model_provider: selectedModelProvider || null,
+        model_name: selectedModelName || null,
+        params_json,
+      });
       await loadPromptRuns(selectedPromptVersionId);
       setStatus("Prompt run created.");
     } catch (error) {
@@ -449,9 +467,13 @@ export function App() {
     setLoading(true);
     setStatus("Running evaluation...");
     try {
+      const params_json = parseOptionalModelParams(modelParamsText);
       const run = await runEvaluation({
         eval_suite_id: selectedEvalSuiteId,
         prompt_version_id: selectedPromptVersionId,
+        model_provider: selectedModelProvider || null,
+        model_name: selectedModelName || null,
+        params_json,
       });
       setLatestEvaluationRunId(run.id);
       const results = await listEvaluationResults(run.id);
@@ -472,12 +494,16 @@ export function App() {
     setLoading(true);
     setStatus("Running optimization workflow...");
     try {
+      const params_json = parseOptionalModelParams(modelParamsText);
       const result = await optimizePrompt({
         prompt_spec_id: selectedPromptSpecId,
         eval_suite_id: selectedEvalSuiteId,
         base_prompt_version_id: selectedPromptVersionId || null,
         candidate_count: 2,
         min_overall_score: 0.7,
+        model_provider: selectedModelProvider || null,
+        model_name: selectedModelName || null,
+        params_json,
       });
       setOptimizeResult(JSON.stringify(result, null, 2));
       await loadPromptVersions(selectedPromptSpecId);
@@ -558,10 +584,14 @@ export function App() {
     setLoading(true);
     setStatus("Running optimize-from-feedback...");
     try {
+      const params_json = parseOptionalModelParams(modelParamsText);
       const result = await optimizeFromFeedback({
         prompt_spec_id: selectedPromptSpecId,
         eval_suite_id: selectedEvalSuiteId,
         candidate_count: 2,
+        model_provider: selectedModelProvider || null,
+        model_name: selectedModelName || null,
+        params_json,
       });
       setHitlOptimizeResult(JSON.stringify(result, null, 2));
       await loadPromptVersions(selectedPromptSpecId);
@@ -621,6 +651,40 @@ export function App() {
           <article className="panel">
             <h1 className="title">MVP Frontend (F1 to F5)</h1>
             <p className="sub">Intake, prompt authoring, evaluation, optimization, and HITL feedback loop.</p>
+          </article>
+
+          <article className="panel cards-2">
+            <section className="card stack">
+              <h3>Model Runtime</h3>
+              <p className="meta">Used by prompt runs, evaluations, and optimization workflows.</p>
+              <select
+                className="input"
+                value={selectedModelProvider}
+                onChange={(e) => setSelectedModelProvider(e.target.value)}
+              >
+                <option value="mock">mock</option>
+                <option value="local_gguf">local_gguf</option>
+                <option value="ollama">ollama</option>
+                <option value="openai">openai</option>
+                <option value="gemini">gemini</option>
+                <option value="bedrock">bedrock</option>
+              </select>
+              <input
+                className="input"
+                value={selectedModelName}
+                onChange={(e) => setSelectedModelName(e.target.value)}
+                placeholder="model name (e.g. gpt-4o-mini, gemini-1.5-flash)"
+              />
+            </section>
+            <section className="card stack">
+              <h3>Model Params JSON</h3>
+              <p className="meta">Optional provider-specific kwargs, passed through as-is.</p>
+              <textarea
+                className="textarea"
+                value={modelParamsText}
+                onChange={(e) => setModelParamsText(e.target.value)}
+              />
+            </section>
           </article>
 
           {stage === "intake" && (

@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     default_model_name: str = Field(default="mock-echo", alias="DEFAULT_MODEL_NAME")
     model_max_retries: int = Field(default=2, alias="MODEL_MAX_RETRIES")
     model_timeout_ms: int = Field(default=15000, alias="MODEL_TIMEOUT_MS")
+    local_llm_base_url: str | None = Field(default=None, alias="LOCAL_LLM_BASE_URL")
+    local_llm_api_key: str | None = Field(default=None, alias="LOCAL_LLM_API_KEY")
 
     default_judge_provider: str = Field(default="mock", alias="DEFAULT_JUDGE_PROVIDER")
     default_judge_model: str = Field(default="mock-judge-v1", alias="DEFAULT_JUDGE_MODEL")

@@ -4,12 +4,19 @@ from uuid import UUID
 
 from langgraph.graph import END, StateGraph
 
-from prompt_engineering_system.application.errors import EntityNotFoundError, ValidationError
+from prompt_engineering_system.application.errors import (
+    EntityNotFoundError,
+    ExternalServiceError,
+    ValidationError,
+)
 from prompt_engineering_system.application.services.evaluation_service import EvaluationService
 from prompt_engineering_system.application.services.prompt_spec_service import PromptSpecService
 from prompt_engineering_system.application.services.prompt_version_service import (
     PromptVersionService,
 )
+from prompt_engineering_system.core.config import Settings
+from prompt_engineering_system.infrastructure.adapters.llm import LLMAdapterRegistry
+from prompt_engineering_system.infrastructure.adapters.llm.langchain_common import extract_json_object
 
 
 class OptimizePromptState(TypedDict, total=False):
@@ -37,10 +44,14 @@ class OptimizePromptGraph:
         prompt_spec_service: PromptSpecService,
         prompt_version_service: PromptVersionService,
         evaluation_service: EvaluationService,
+        adapter_registry: LLMAdapterRegistry,
+        settings: Settings,
     ) -> None:
         self._prompt_spec_service = prompt_spec_service
         self._prompt_version_service = prompt_version_service
         self._evaluation_service = evaluation_service
+        self._adapter_registry = adapter_registry
+        self._settings = settings
         self._graph = self._build_graph()
 
     def run(
@@ -109,6 +120,14 @@ class OptimizePromptGraph:
             raise EntityNotFoundError("Base prompt version not found")
         candidate_count = max(1, min(5, state.get("candidate_count", 2)))
         candidate_ids: list[UUID] = []
+        provider = state.get("model_provider") or self._settings.default_model_provider
+        model_name = state.get("model_name") or self._settings.default_model_name
+        adapter = self._adapter_registry.get(provider)
+        if adapter is None:
+            supported = ", ".join(self._adapter_registry.providers())
+            raise ExternalServiceError(
+                f"Unsupported model provider for optimization: {provider}. Supported providers: {supported}"
+            )
 
         suffixes = [
             "Keep the response concise and actionable.",
@@ -119,7 +138,34 @@ class OptimizePromptGraph:
         ]
         for i in range(candidate_count):
             suffix = suffixes[i % len(suffixes)]
+            mutation_prompt = (
+                "You optimize prompt templates for quality.\n"
+                "Return only valid JSON with keys: text_template, mutation_note.\n"
+                f"Base template:\n{base.text_template}\n"
+                f"Mutation goal: {suffix}\n"
+                "Keep all original variables compatible."
+            )
             template = f"{base.text_template}\n{suffix}"
+            mutation_metadata: dict[str, object] = {
+                "source": "optimize_prompt_graph",
+                "strategy": suffix,
+            }
+            try:
+                llm_result = adapter.invoke(
+                    model_name=model_name,
+                    prompt=mutation_prompt,
+                    params=state.get("params_json", {}),
+                    timeout_ms=self._settings.model_timeout_ms,
+                )
+                parsed = extract_json_object(llm_result.output_text)
+                if parsed is not None and isinstance(parsed.get("text_template"), str):
+                    template = str(parsed["text_template"])
+                    mutation_metadata["mutation_note"] = str(parsed.get("mutation_note", ""))
+                    mutation_metadata["provider"] = provider
+                    mutation_metadata["model_name"] = model_name
+            except Exception:
+                # Keep deterministic fallback mutation if provider call fails.
+                pass
             semantic_version = f"{base.semantic_version}-opt-{int(time.time())}-{i + 1}"
             candidate = self._prompt_version_service.create_prompt_version(
                 prompt_spec_id=base.prompt_spec_id,
@@ -127,7 +173,7 @@ class OptimizePromptGraph:
                 text_template=template,
                 variables=base.variables,
                 parent_version_id=base.id,
-                mutation_metadata={"source": "optimize_prompt_graph", "strategy": suffix},
+                mutation_metadata=mutation_metadata,
                 status="candidate",
             )
             candidate_ids.append(candidate.id)

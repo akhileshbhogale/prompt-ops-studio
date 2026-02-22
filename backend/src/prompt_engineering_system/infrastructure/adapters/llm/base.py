@@ -33,3 +33,5 @@ class LLMAdapterRegistry:
     def get(self, provider: str) -> LLMAdapter | None:
         return self._adapters.get(provider)
 
+    def providers(self) -> list[str]:
+        return sorted(self._adapters.keys())
