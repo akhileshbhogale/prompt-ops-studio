@@ -4,8 +4,10 @@ from uuid import UUID
 from langgraph.graph import END, StateGraph
 
 from prompt_engineering_system.application.errors import EntityNotFoundError
-from prompt_engineering_system.application.prompt_spec_service import PromptSpecService
-from prompt_engineering_system.application.prompt_version_service import PromptVersionService
+from prompt_engineering_system.application.services.prompt_spec_service import PromptSpecService
+from prompt_engineering_system.application.services.prompt_version_service import (
+    PromptVersionService,
+)
 from prompt_engineering_system.domain.repositories import UseCaseRepository
 
 
@@ -108,4 +110,3 @@ class GeneratePromptGraph:
         state["prompt_spec_id"] = prompt_spec.id
         state["prompt_version_id"] = version.id
         return state
-

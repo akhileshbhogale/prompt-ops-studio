@@ -1,2 +1,1 @@
-"""Infrastructure adapters and implementations."""
-
+"""Infrastructure implementations: db, repositories, adapters, observability."""

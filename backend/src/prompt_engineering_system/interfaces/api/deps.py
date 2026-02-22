@@ -3,18 +3,20 @@ from functools import lru_cache
 from fastapi import Depends
 from sqlalchemy.orm import Session
 
-from prompt_engineering_system.application.output_schema_service import OutputSchemaService
-from prompt_engineering_system.application.eval_suite_service import EvalSuiteService
-from prompt_engineering_system.application.evaluation_service import EvaluationService
-from prompt_engineering_system.application.feedback_service import FeedbackService
-from prompt_engineering_system.application.hitl_service import HITLService
-from prompt_engineering_system.application.judge_service import JudgeService
-from prompt_engineering_system.application.prompt_run_service import PromptRunService
-from prompt_engineering_system.application.prompt_spec_service import PromptSpecService
-from prompt_engineering_system.application.prompt_version_service import PromptVersionService
-from prompt_engineering_system.application.prompt_workflow_service import PromptWorkflowService
-from prompt_engineering_system.application.use_case_service import UseCaseService
-from prompt_engineering_system.application.workspace_service import WorkspaceService
+from prompt_engineering_system.application.services.eval_suite_service import EvalSuiteService
+from prompt_engineering_system.application.services.evaluation_service import EvaluationService
+from prompt_engineering_system.application.services.feedback_service import FeedbackService
+from prompt_engineering_system.application.services.hitl_service import HITLService
+from prompt_engineering_system.application.services.judge_service import JudgeService
+from prompt_engineering_system.application.services.output_schema_service import OutputSchemaService
+from prompt_engineering_system.application.services.prompt_run_service import PromptRunService
+from prompt_engineering_system.application.services.prompt_spec_service import PromptSpecService
+from prompt_engineering_system.application.services.prompt_version_service import PromptVersionService
+from prompt_engineering_system.application.services.prompt_workflow_service import (
+    PromptWorkflowService,
+)
+from prompt_engineering_system.application.services.use_case_service import UseCaseService
+from prompt_engineering_system.application.services.workspace_service import WorkspaceService
 from prompt_engineering_system.core.config import Settings, get_settings
 from prompt_engineering_system.domain.repositories import (
     EvalResultRepository,
@@ -28,11 +30,14 @@ from prompt_engineering_system.domain.repositories import (
     UseCaseRepository,
 )
 from prompt_engineering_system.infrastructure.db.session import get_db_session
-from prompt_engineering_system.infrastructure.judge import (
+from prompt_engineering_system.infrastructure.adapters.judge import (
     JudgeAdapterRegistry,
     MockJudgeAdapter,
 )
-from prompt_engineering_system.infrastructure.llm import LLMAdapterRegistry, MockLLMAdapter
+from prompt_engineering_system.infrastructure.adapters.llm import (
+    LLMAdapterRegistry,
+    MockLLMAdapter,
+)
 from prompt_engineering_system.infrastructure.repositories import (
     SQLAlchemyEvalResultRepository,
     SQLAlchemyEvalSuiteRepository,

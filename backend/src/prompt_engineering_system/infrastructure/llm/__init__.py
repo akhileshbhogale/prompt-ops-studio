@@ -1,7 +1,10 @@
 """LLM adapters and registry."""
 
-from .base import LLMAdapter, LLMAdapterRegistry, LLMInvocationResult
-from .mock_adapter import MockLLMAdapter
+from prompt_engineering_system.infrastructure.adapters.llm import (
+    LLMAdapter,
+    LLMAdapterRegistry,
+    LLMInvocationResult,
+    MockLLMAdapter,
+)
 
 __all__ = ["LLMAdapter", "LLMAdapterRegistry", "LLMInvocationResult", "MockLLMAdapter"]
-
