@@ -236,6 +236,16 @@ export async function listPromptVersions(promptSpecId: string): Promise<PromptVe
   );
 }
 
+export async function updatePromptVersionStatus(
+  promptVersionId: string,
+  payload: { status: string },
+): Promise<PromptVersion> {
+  return apiRequest<PromptVersion>(`/prompt-versions/${promptVersionId}/status`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
 export async function renderPrompt(
   promptVersionId: string,
   payload: { inputs: Record<string, unknown> },
@@ -366,6 +376,22 @@ export async function createFeedbackEvent(payload: {
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+export async function listFeedbackEvents(payload?: {
+  run_id?: string;
+  prompt_version_id?: string;
+  prompt_spec_id?: string;
+  decision?: string;
+  limit?: number;
+}): Promise<FeedbackEvent[]> {
+  const search = new URLSearchParams();
+  if (payload?.run_id) search.set("run_id", payload.run_id);
+  if (payload?.prompt_version_id) search.set("prompt_version_id", payload.prompt_version_id);
+  if (payload?.prompt_spec_id) search.set("prompt_spec_id", payload.prompt_spec_id);
+  if (payload?.decision) search.set("decision", payload.decision);
+  search.set("limit", String(payload?.limit ?? 100));
+  return apiRequest<FeedbackEvent[]>(`/feedback-events?${search.toString()}`);
 }
 
 export async function optimizeFromFeedback(payload: {

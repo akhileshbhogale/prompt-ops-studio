@@ -23,6 +23,7 @@ import {
   listEvalSuites,
   listEvaluationResults,
   listOutputSchemas,
+  listFeedbackEvents,
   listPromptRuns,
   listPromptSpecs,
   listPromptVersions,
@@ -31,6 +32,7 @@ import {
   optimizePrompt,
   renderPrompt,
   runEvaluation,
+  updatePromptVersionStatus,
   validateOutput,
 } from "./api";
 
@@ -122,6 +124,13 @@ export function App() {
   const [feedbackCorrection, setFeedbackCorrection] = useState<string>("");
   const [feedbackNotes, setFeedbackNotes] = useState<string>("");
   const [feedbackResult, setFeedbackResult] = useState<string>("");
+  const [feedbackEvents, setFeedbackEvents] = useState<Array<{
+    id: string;
+    decision: string | null;
+    rating: number | null;
+    run_id: string | null;
+    created_at: string;
+  }>>([]);
   const [hitlOptimizeResult, setHitlOptimizeResult] = useState<string>("");
 
   useEffect(() => {
@@ -488,8 +497,20 @@ export function App() {
         await Promise.all([loadPromptSpecs(selectedUseCaseId), loadEvalSuites(selectedUseCaseId)]);
       }
       const minScore = Number(reviewMinScore);
-      const items = await getReviewQueue({ min_score: minScore, limit: 50 });
+      const [items, events] = await Promise.all([
+        getReviewQueue({ min_score: minScore, limit: 50 }),
+        listFeedbackEvents({ prompt_spec_id: selectedPromptSpecId || undefined, limit: 50 }),
+      ]);
       setReviewQueue(items);
+      setFeedbackEvents(
+        events.map((item) => ({
+          id: item.id,
+          decision: item.decision,
+          rating: item.rating,
+          run_id: item.run_id,
+          created_at: item.created_at,
+        })),
+      );
       setSelectedQueueRunId(items[0]?.run_id ?? "");
       setStage("hitl");
       setStatus("HITL queue loaded.");
@@ -545,6 +566,26 @@ export function App() {
       setHitlOptimizeResult(JSON.stringify(result, null, 2));
       await loadPromptVersions(selectedPromptSpecId);
       setStatus("HITL optimization completed.");
+    } catch (error) {
+      setStatus(String(error));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function setSelectedVersionStatus(status: "draft" | "candidate" | "promoted") {
+    if (!selectedPromptVersionId) {
+      setStatus("Select a prompt version first.");
+      return;
+    }
+    setLoading(true);
+    setStatus(`Updating prompt version status to ${status}...`);
+    try {
+      await updatePromptVersionStatus(selectedPromptVersionId, { status });
+      if (selectedPromptSpecId) {
+        await loadPromptVersions(selectedPromptSpecId);
+      }
+      setStatus(`Prompt version marked as ${status}.`);
     } catch (error) {
       setStatus(String(error));
     } finally {
@@ -861,6 +902,29 @@ export function App() {
                     ))}
                   </tbody>
                 </table>
+                <div className="btns" style={{ marginTop: 12 }}>
+                  <button
+                    className="btn secondary"
+                    disabled={!selectedPromptVersionId || loading}
+                    onClick={() => setSelectedVersionStatus("candidate")}
+                  >
+                    Mark Candidate
+                  </button>
+                  <button
+                    className="btn secondary"
+                    disabled={!selectedPromptVersionId || loading}
+                    onClick={() => setSelectedVersionStatus("draft")}
+                  >
+                    Mark Draft
+                  </button>
+                  <button
+                    className="btn primary"
+                    disabled={!selectedPromptVersionId || loading}
+                    onClick={() => setSelectedVersionStatus("promoted")}
+                  >
+                    Promote Selected Version
+                  </button>
+                </div>
               </article>
             </>
           )}
@@ -931,6 +995,37 @@ export function App() {
                         <td>{item.metric_name}</td>
                         <td>{item.score}</td>
                         <td>{(item.output_text ?? "").slice(0, 80)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </article>
+
+              <article className="panel">
+                <h3>Feedback Events</h3>
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Decision</th>
+                      <th>Rating</th>
+                      <th>Run</th>
+                      <th>Created</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {feedbackEvents.length === 0 && (
+                      <tr>
+                        <td colSpan={5}>No feedback events yet.</td>
+                      </tr>
+                    )}
+                    {feedbackEvents.map((item) => (
+                      <tr key={item.id}>
+                        <td>{item.id.slice(0, 8)}</td>
+                        <td>{item.decision ?? ""}</td>
+                        <td>{item.rating ?? ""}</td>
+                        <td>{item.run_id ? item.run_id.slice(0, 8) : ""}</td>
+                        <td>{new Date(item.created_at).toLocaleString()}</td>
                       </tr>
                     ))}
                   </tbody>
