@@ -5,7 +5,7 @@ from prompt_engineering_system.application.errors import (
     ExternalServiceError,
     ValidationError,
 )
-from prompt_engineering_system.application.hitl_service import HITLService
+from prompt_engineering_system.application.services.hitl_service import HITLService
 from prompt_engineering_system.interfaces.api.deps import get_hitl_service
 from prompt_engineering_system.interfaces.api.schemas.feedback import (
     OptimizeFromFeedbackRequest,

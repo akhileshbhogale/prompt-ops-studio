@@ -3,8 +3,8 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from prompt_engineering_system.application.errors import EntityNotFoundError
-from prompt_engineering_system.application.use_case_service import UseCaseService
-from prompt_engineering_system.application.workspace_service import WorkspaceService
+from prompt_engineering_system.application.services.use_case_service import UseCaseService
+from prompt_engineering_system.application.services.workspace_service import WorkspaceService
 from prompt_engineering_system.interfaces.api.deps import (
     get_use_case_service,
     get_workspace_service,

@@ -1,6 +1,6 @@
 from prompt_engineering_system.application.errors import ExternalServiceError
 from prompt_engineering_system.core.config import Settings
-from prompt_engineering_system.infrastructure.judge import JudgeAdapterRegistry, JudgeResult
+from prompt_engineering_system.infrastructure.adapters.judge import JudgeAdapterRegistry, JudgeResult
 
 
 class JudgeService:

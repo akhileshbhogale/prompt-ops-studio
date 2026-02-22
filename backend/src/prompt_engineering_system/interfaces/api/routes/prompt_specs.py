@@ -3,7 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from prompt_engineering_system.application.errors import EntityNotFoundError
-from prompt_engineering_system.application.prompt_spec_service import PromptSpecService
+from prompt_engineering_system.application.services.prompt_spec_service import PromptSpecService
 from prompt_engineering_system.interfaces.api.deps import get_prompt_spec_service
 from prompt_engineering_system.interfaces.api.schemas.prompt_spec import (
     CreatePromptSpecRequest,

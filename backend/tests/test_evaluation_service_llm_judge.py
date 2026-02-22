@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from prompt_engineering_system.application.evaluation_service import EvaluationService
+from prompt_engineering_system.application.services.evaluation_service import EvaluationService
 from prompt_engineering_system.domain.entities import (
     EvalResult,
     EvalSuite,

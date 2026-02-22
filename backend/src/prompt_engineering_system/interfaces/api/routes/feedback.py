@@ -3,7 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from prompt_engineering_system.application.errors import EntityNotFoundError, ValidationError
-from prompt_engineering_system.application.feedback_service import FeedbackService
+from prompt_engineering_system.application.services.feedback_service import FeedbackService
 from prompt_engineering_system.interfaces.api.deps import get_feedback_service
 from prompt_engineering_system.interfaces.api.schemas.feedback import (
     CreateFeedbackEventRequest,

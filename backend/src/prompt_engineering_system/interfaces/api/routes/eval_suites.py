@@ -3,7 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from prompt_engineering_system.application.errors import EntityNotFoundError
-from prompt_engineering_system.application.eval_suite_service import EvalSuiteService
+from prompt_engineering_system.application.services.eval_suite_service import EvalSuiteService
 from prompt_engineering_system.interfaces.api.deps import get_eval_suite_service
 from prompt_engineering_system.interfaces.api.schemas.eval_suite import (
     CreateEvalSuiteRequest,

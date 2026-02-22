@@ -4,11 +4,11 @@ import time
 from uuid import UUID
 
 from prompt_engineering_system.application.errors import EntityNotFoundError, ExternalServiceError
-from prompt_engineering_system.application.prompt_version_service import PromptVersionService
+from prompt_engineering_system.application.services.prompt_version_service import PromptVersionService
 from prompt_engineering_system.core.config import Settings
 from prompt_engineering_system.domain.entities import ModelRun
 from prompt_engineering_system.domain.repositories import ModelRunRepository
-from prompt_engineering_system.infrastructure.llm import LLMAdapterRegistry
+from prompt_engineering_system.infrastructure.adapters.llm import LLMAdapterRegistry
 
 
 class PromptRunService:

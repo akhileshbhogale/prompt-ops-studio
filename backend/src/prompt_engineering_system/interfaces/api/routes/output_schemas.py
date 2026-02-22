@@ -3,7 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from prompt_engineering_system.application.errors import ValidationError
-from prompt_engineering_system.application.output_schema_service import OutputSchemaService
+from prompt_engineering_system.application.services.output_schema_service import OutputSchemaService
 from prompt_engineering_system.interfaces.api.deps import get_output_schema_service
 from prompt_engineering_system.interfaces.api.schemas.output_schema import (
     CreateOutputSchemaRequest,

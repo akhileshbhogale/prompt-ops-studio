@@ -1,8 +1,8 @@
 from uuid import UUID
 
 from prompt_engineering_system.application.errors import ValidationError
-from prompt_engineering_system.application.feedback_service import FeedbackService
-from prompt_engineering_system.application.prompt_workflow_service import PromptWorkflowService
+from prompt_engineering_system.application.services.feedback_service import FeedbackService
+from prompt_engineering_system.application.services.prompt_workflow_service import PromptWorkflowService
 from prompt_engineering_system.domain.entities import ReviewQueueItem
 
 

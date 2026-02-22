@@ -7,7 +7,7 @@ from prompt_engineering_system.application.errors import (
     ExternalServiceError,
     ValidationError,
 )
-from prompt_engineering_system.application.evaluation_service import EvaluationService
+from prompt_engineering_system.application.services.evaluation_service import EvaluationService
 from prompt_engineering_system.interfaces.api.deps import get_evaluation_service
 from prompt_engineering_system.interfaces.api.schemas.evaluation import (
     EvalResultResponse,

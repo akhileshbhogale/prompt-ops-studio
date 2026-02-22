@@ -2,8 +2,8 @@ from collections import defaultdict
 from uuid import UUID
 
 from prompt_engineering_system.application.errors import EntityNotFoundError, ValidationError
-from prompt_engineering_system.application.judge_service import JudgeService
-from prompt_engineering_system.application.prompt_run_service import PromptRunService
+from prompt_engineering_system.application.services.judge_service import JudgeService
+from prompt_engineering_system.application.services.prompt_run_service import PromptRunService
 from prompt_engineering_system.domain.entities import EvalResult, EvaluationRun
 from prompt_engineering_system.domain.repositories import (
     EvalResultRepository,

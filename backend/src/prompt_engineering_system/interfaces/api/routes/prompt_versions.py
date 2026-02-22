@@ -3,7 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from prompt_engineering_system.application.errors import EntityNotFoundError, ValidationError
-from prompt_engineering_system.application.prompt_version_service import PromptVersionService
+from prompt_engineering_system.application.services.prompt_version_service import PromptVersionService
 from prompt_engineering_system.interfaces.api.deps import get_prompt_version_service
 from prompt_engineering_system.interfaces.api.schemas.prompt_version import (
     CreatePromptVersionRequest,

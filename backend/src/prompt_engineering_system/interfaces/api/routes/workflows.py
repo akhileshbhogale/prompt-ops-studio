@@ -5,7 +5,7 @@ from prompt_engineering_system.application.errors import (
     ExternalServiceError,
     ValidationError,
 )
-from prompt_engineering_system.application.prompt_workflow_service import PromptWorkflowService
+from prompt_engineering_system.application.services.prompt_workflow_service import PromptWorkflowService
 from prompt_engineering_system.interfaces.api.deps import get_prompt_workflow_service
 from prompt_engineering_system.interfaces.api.schemas.workflow import (
     GeneratePromptWorkflowRequest,

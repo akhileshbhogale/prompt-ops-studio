@@ -7,7 +7,7 @@ from prompt_engineering_system.application.errors import (
     ExternalServiceError,
     ValidationError,
 )
-from prompt_engineering_system.application.prompt_run_service import PromptRunService
+from prompt_engineering_system.application.services.prompt_run_service import PromptRunService
 from prompt_engineering_system.interfaces.api.deps import get_prompt_run_service
 from prompt_engineering_system.interfaces.api.schemas.prompt_run import (
     ExecutePromptRunRequest,
