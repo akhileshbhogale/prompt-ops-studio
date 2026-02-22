@@ -11,6 +11,10 @@ For MVP user-facing flow and scope boundaries, use `docs/MVP_WORKFLOWS.md` as th
 - Layered monolith (current)
 - Clear boundaries: `domain`, `application`, `interfaces`, `infrastructure`, `workflows`
 - Dependency inversion at repository/service boundaries
+- Canonical package organization:
+  - `application/services`: business services
+  - `infrastructure/adapters`: model/judge integrations
+  - `infrastructure/observability`: telemetry integration hooks
 
 ## System Overview
 

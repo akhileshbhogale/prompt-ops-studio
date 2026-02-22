@@ -44,9 +44,11 @@ make test
 
 - Keep layers separated:
   - `domain`: pure business concepts
-  - `application`: orchestration and use cases
+  - `application/services`: orchestration and use cases
   - `interfaces`: API schemas/routes/deps
-  - `infrastructure`: ORM, repositories, external adapters
+  - `infrastructure/repositories`: ORM-backed repository implementations
+  - `infrastructure/adapters`: external model and judge adapters
+  - `infrastructure/observability`: telemetry integrations (Langfuse, etc.)
 - Use dependency injection via `Depends(...)` in API layer.
 - Add type hints and keep mypy clean.
 - Prefer small, focused functions and explicit interfaces.

@@ -24,6 +24,9 @@ This repository provides an opinionated, open architecture for:
 
 ```text
 backend/src/prompt_engineering_system/  # Backend application source
+backend/src/prompt_engineering_system/application/services/        # Canonical app services
+backend/src/prompt_engineering_system/infrastructure/adapters/     # LLM/judge adapters
+backend/src/prompt_engineering_system/infrastructure/observability/ # Langfuse integration hooks
 backend/tests/                          # Backend automated tests
 frontend/                               # React frontend (Vite)
 flyway/                          # SQL migrations
