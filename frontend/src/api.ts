@@ -109,6 +109,61 @@ export type PromptRun = {
   created_at: string;
 };
 
+export type EvalSuite = {
+  id: string;
+  use_case_id: string;
+  name: string;
+  dataset_ref: string;
+  cases_json: Array<Record<string, unknown>>;
+  metric_defs_json: Array<Record<string, unknown>>;
+  judge_config_json: Record<string, unknown>;
+  created_at: string;
+};
+
+export type EvaluationRun = {
+  id: string;
+  eval_suite_id: string;
+  prompt_version_id: string;
+  status: string;
+  summary_json: Record<string, unknown>;
+  created_at: string;
+};
+
+export type EvaluationResult = {
+  id: string;
+  run_id: string;
+  evaluation_run_id: string | null;
+  metric_name: string;
+  score: number;
+  confidence: number | null;
+  failure_tags: string[];
+  judge_trace_json: Record<string, unknown>;
+  created_at: string;
+};
+
+export type ReviewQueueItem = {
+  run_id: string;
+  prompt_version_id: string;
+  metric_name: string;
+  score: number;
+  failure_tags: string[];
+  input_payload_json: Record<string, unknown>;
+  output_text: string | null;
+  created_at: string;
+};
+
+export type FeedbackEvent = {
+  id: string;
+  run_id: string | null;
+  user_id: string | null;
+  rating: number | null;
+  edit_distance: number | null;
+  correction_text: string | null;
+  decision: string | null;
+  context_json: Record<string, unknown>;
+  created_at: string;
+};
+
 export async function listUseCases(): Promise<UseCase[]> {
   return apiRequest<UseCase[]>("/use-cases");
 }
@@ -218,6 +273,133 @@ export async function listPromptRuns(promptVersionId: string): Promise<PromptRun
   return apiRequest<PromptRun[]>(
     `/prompt-runs?prompt_version_id=${encodeURIComponent(promptVersionId)}`,
   );
+}
+
+export async function createEvalSuite(payload: {
+  use_case_id: string;
+  name: string;
+  dataset_ref: string;
+  cases_json: Array<Record<string, unknown>>;
+  metric_defs_json: Array<Record<string, unknown>>;
+  judge_config_json?: Record<string, unknown>;
+}): Promise<EvalSuite> {
+  return apiRequest<EvalSuite>("/eval-suites", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function listEvalSuites(useCaseId: string): Promise<EvalSuite[]> {
+  return apiRequest<EvalSuite[]>(`/eval-suites?use_case_id=${encodeURIComponent(useCaseId)}`);
+}
+
+export async function runEvaluation(payload: {
+  eval_suite_id: string;
+  prompt_version_id: string;
+  model_provider?: string | null;
+  model_name?: string | null;
+  params_json?: Record<string, unknown>;
+}): Promise<EvaluationRun> {
+  return apiRequest<EvaluationRun>("/evaluations/run", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function listEvaluationResults(evaluationRunId: string): Promise<EvaluationResult[]> {
+  return apiRequest<EvaluationResult[]>(`/evaluations/${evaluationRunId}/results`);
+}
+
+export async function optimizePrompt(payload: {
+  prompt_spec_id: string;
+  eval_suite_id: string;
+  base_prompt_version_id?: string | null;
+  candidate_count?: number;
+  min_overall_score?: number;
+  model_provider?: string | null;
+  model_name?: string | null;
+  params_json?: Record<string, unknown>;
+}): Promise<{
+  prompt_spec_id: string;
+  best_prompt_version_id: string;
+  best_score: number;
+  candidate_scores: Record<string, number>;
+  promoted: boolean;
+  promoted_prompt_version_id: string | null;
+}> {
+  return apiRequest<{
+    prompt_spec_id: string;
+    best_prompt_version_id: string;
+    best_score: number;
+    candidate_scores: Record<string, number>;
+    promoted: boolean;
+    promoted_prompt_version_id: string | null;
+  }>("/workflows/optimize-prompt", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function getReviewQueue(payload?: {
+  min_score?: number;
+  limit?: number;
+}): Promise<ReviewQueueItem[]> {
+  const minScore = payload?.min_score ?? 0.75;
+  const limit = payload?.limit ?? 50;
+  return apiRequest<ReviewQueueItem[]>(
+    `/hitl/review-queue?min_score=${encodeURIComponent(String(minScore))}&limit=${encodeURIComponent(String(limit))}`,
+  );
+}
+
+export async function createFeedbackEvent(payload: {
+  run_id?: string | null;
+  user_id?: string | null;
+  rating?: number | null;
+  edit_distance?: number | null;
+  correction_text?: string | null;
+  decision?: string | null;
+  failure_tags?: string[];
+  review_notes?: string | null;
+  context_json?: Record<string, unknown>;
+}): Promise<FeedbackEvent> {
+  return apiRequest<FeedbackEvent>("/feedback-events", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function optimizeFromFeedback(payload: {
+  prompt_spec_id: string;
+  eval_suite_id: string;
+  candidate_count?: number;
+  model_provider?: string | null;
+  model_name?: string | null;
+  params_json?: Record<string, unknown>;
+}): Promise<{
+  prompt_spec_id: string;
+  best_prompt_version_id: string;
+  best_score: number;
+  candidate_scores: Record<string, number>;
+  promoted: boolean;
+  promoted_prompt_version_id: string | null;
+  feedback_count: number;
+  negative_feedback_count: number;
+  applied_min_overall_score: number;
+}> {
+  return apiRequest<{
+    prompt_spec_id: string;
+    best_prompt_version_id: string;
+    best_score: number;
+    candidate_scores: Record<string, number>;
+    promoted: boolean;
+    promoted_prompt_version_id: string | null;
+    feedback_count: number;
+    negative_feedback_count: number;
+    applied_min_overall_score: number;
+  }>("/hitl/optimize-from-feedback", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }
 
 export async function generatePrompt(payload: {

@@ -1,28 +1,40 @@
+
 import { useEffect, useMemo, useState } from "react";
 
 import {
   API_BASE_URL,
+  EvalSuite,
+  EvaluationResult,
   PromptRun,
   PromptSpec,
   PromptVersion,
+  ReviewQueueItem,
   WorkspaceSnapshot,
+  createEvalSuite,
+  createFeedbackEvent,
+  createOutputSchema,
   createPromptSpec,
   createPromptVersion,
-  createOutputSchema,
   createUseCase,
   executePromptRun,
   generatePrompt,
+  getReviewQueue,
   getWorkspace,
+  listEvalSuites,
+  listEvaluationResults,
   listOutputSchemas,
   listPromptRuns,
   listPromptSpecs,
   listPromptVersions,
   listUseCases,
+  optimizeFromFeedback,
+  optimizePrompt,
   renderPrompt,
+  runEvaluation,
   validateOutput,
 } from "./api";
 
-type Stage = "intake" | "workspace" | "prompt";
+type Stage = "intake" | "workspace" | "prompt" | "evaluate" | "hitl";
 
 const DEFAULT_USE_CASE = {
   name: "Data Engineering Tutor",
@@ -48,33 +60,69 @@ const DEFAULT_SCHEMA = {
   },
 };
 
+const DEFAULT_EVAL_CASES = `[
+  {"id": "case-1", "inputs": {"question": "What is medallion architecture?"}, "expected_output": "bronze silver gold"},
+  {"id": "case-2", "inputs": {"question": "When to use star schema?"}, "expected_output": "analytics fact table dimension"}
+]`;
+
+const DEFAULT_METRICS = `[
+  {"name": "format_valid", "type": "deterministic"},
+  {"name": "judge_quality_v1", "type": "llm_judge", "rubric": "quality_v1"}
+]`;
+
 export function App() {
   const [stage, setStage] = useState<Stage>("intake");
+  const [status, setStatus] = useState<string>("Ready.");
+  const [loading, setLoading] = useState<boolean>(false);
+
   const [useCases, setUseCases] = useState<Array<{ id: string; name: string }>>([]);
   const [selectedUseCaseId, setSelectedUseCaseId] = useState<string>("");
   const [workspace, setWorkspace] = useState<WorkspaceSnapshot | null>(null);
+
   const [outputSchemas, setOutputSchemas] = useState<Array<{ id: string; name: string; version: string }>>(
     [],
   );
+  const [specSchemaId, setSpecSchemaId] = useState<string>("");
+
   const [promptSpecs, setPromptSpecs] = useState<PromptSpec[]>([]);
   const [selectedPromptSpecId, setSelectedPromptSpecId] = useState<string>("");
   const [promptVersions, setPromptVersions] = useState<PromptVersion[]>([]);
   const [selectedPromptVersionId, setSelectedPromptVersionId] = useState<string>("");
   const [promptRuns, setPromptRuns] = useState<PromptRun[]>([]);
-  const [status, setStatus] = useState<string>("Ready.");
-  const [loading, setLoading] = useState<boolean>(false);
-  const [specSchemaId, setSpecSchemaId] = useState<string>("");
+
   const [versionSemver, setVersionSemver] = useState<string>("0.0.1");
   const [versionTemplate, setVersionTemplate] = useState<string>(
     "You are an expert assistant.\nUser question: {{question}}\nReturn a concise answer.",
   );
   const [versionVariables, setVersionVariables] = useState<string>("question");
-  const [runInputsText, setRunInputsText] = useState<string>('{"question":"What is medallion architecture?"}');
+  const [runInputsText, setRunInputsText] = useState<string>(
+    "{\"question\":\"What is medallion architecture?\"}",
+  );
   const [renderedPrompt, setRenderedPrompt] = useState<string>("");
   const [validationPayload, setValidationPayload] = useState<string>(
-    '{"answer":"Medallion architecture is a layered data design.","examples":["bronze/silver/gold"],"confidence":0.82}',
+    "{\"answer\":\"Medallion architecture is a layered data design.\",\"examples\":[\"bronze/silver/gold\"],\"confidence\":0.82}",
   );
   const [validationResult, setValidationResult] = useState<string>("");
+
+  const [evalSuites, setEvalSuites] = useState<EvalSuite[]>([]);
+  const [selectedEvalSuiteId, setSelectedEvalSuiteId] = useState<string>("");
+  const [evalDatasetRef, setEvalDatasetRef] = useState<string>("inline://mvp-cases");
+  const [evalSuiteName, setEvalSuiteName] = useState<string>("MVP quality suite");
+  const [evalCasesText, setEvalCasesText] = useState<string>(DEFAULT_EVAL_CASES);
+  const [evalMetricsText, setEvalMetricsText] = useState<string>(DEFAULT_METRICS);
+  const [latestEvaluationRunId, setLatestEvaluationRunId] = useState<string>("");
+  const [evaluationResults, setEvaluationResults] = useState<EvaluationResult[]>([]);
+  const [optimizeResult, setOptimizeResult] = useState<string>("");
+
+  const [reviewQueue, setReviewQueue] = useState<ReviewQueueItem[]>([]);
+  const [reviewMinScore, setReviewMinScore] = useState<string>("0.75");
+  const [selectedQueueRunId, setSelectedQueueRunId] = useState<string>("");
+  const [feedbackDecision, setFeedbackDecision] = useState<string>("revise");
+  const [feedbackRating, setFeedbackRating] = useState<string>("3");
+  const [feedbackCorrection, setFeedbackCorrection] = useState<string>("");
+  const [feedbackNotes, setFeedbackNotes] = useState<string>("");
+  const [feedbackResult, setFeedbackResult] = useState<string>("");
+  const [hitlOptimizeResult, setHitlOptimizeResult] = useState<string>("");
 
   useEffect(() => {
     void refreshUseCases();
@@ -110,24 +158,40 @@ export function App() {
     }
   }
 
-  async function runIntakeBootstrap() {
-    setLoading(true);
-    setStatus("Creating use case, schema, and generated prompt...");
-    try {
-      const useCase = await createUseCase(DEFAULT_USE_CASE);
-      const schema = await createOutputSchema(DEFAULT_SCHEMA);
-      await generatePrompt({ use_case_id: useCase.id, output_schema_id: schema.id });
-      setSelectedUseCaseId(useCase.id);
-      await refreshUseCases();
-      await refreshOutputSchemas();
-      await loadWorkspace(useCase.id);
-      setStage("workspace");
-      setStatus("Intake bootstrap complete.");
-    } catch (error) {
-      setStatus(String(error));
-    } finally {
-      setLoading(false);
+  function parseJsonObject(text: string): Record<string, unknown> {
+    const parsed = JSON.parse(text);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new Error("JSON payload must be an object.");
     }
+    return parsed as Record<string, unknown>;
+  }
+
+  function parseJsonArray(text: string): Array<Record<string, unknown>> {
+    const parsed = JSON.parse(text);
+    if (!Array.isArray(parsed)) {
+      throw new Error("JSON payload must be an array.");
+    }
+    return parsed as Array<Record<string, unknown>>;
+  }
+
+  function normalizeEvalCases(
+    rawCases: Array<Record<string, unknown>>,
+  ): Array<Record<string, unknown>> {
+    return rawCases.map((item) => {
+      const normalized: Record<string, unknown> = { ...item };
+      if (!("inputs" in normalized) && "input" in normalized) {
+        normalized.inputs = normalized.input;
+      }
+      if (!("expected_output" in normalized) && "expected" in normalized) {
+        const expected = normalized.expected;
+        if (typeof expected === "string") {
+          normalized.expected_output = expected;
+        } else {
+          normalized.expected_output = JSON.stringify(expected);
+        }
+      }
+      return normalized;
+    });
   }
 
   async function loadWorkspace(useCaseId: string) {
@@ -135,26 +199,17 @@ export function App() {
       setStatus("Select a use case first.");
       return;
     }
-    setLoading(true);
-    setStatus("Loading workspace snapshot...");
-    try {
-      const snapshot = await getWorkspace(useCaseId);
-      setWorkspace(snapshot);
-      setStatus("Workspace hydrated.");
-    } catch (error) {
-      setStatus(String(error));
-    } finally {
-      setLoading(false);
-    }
+    const snapshot = await getWorkspace(useCaseId);
+    setWorkspace(snapshot);
   }
 
   async function loadPromptSpecs(useCaseId: string) {
     const specs = await listPromptSpecs(useCaseId);
     setPromptSpecs(specs);
-    const firstSpecId = specs[0]?.id ?? "";
-    setSelectedPromptSpecId(firstSpecId);
-    if (firstSpecId) {
-      await loadPromptVersions(firstSpecId);
+    const nextSpecId = specs[0]?.id ?? "";
+    setSelectedPromptSpecId(nextSpecId);
+    if (nextSpecId) {
+      await loadPromptVersions(nextSpecId);
     } else {
       setPromptVersions([]);
       setSelectedPromptVersionId("");
@@ -165,10 +220,10 @@ export function App() {
   async function loadPromptVersions(promptSpecId: string) {
     const versions = await listPromptVersions(promptSpecId);
     setPromptVersions(versions);
-    const firstVersionId = versions[0]?.id ?? "";
-    setSelectedPromptVersionId(firstVersionId);
-    if (firstVersionId) {
-      await loadPromptRuns(firstVersionId);
+    const nextVersionId = versions[0]?.id ?? "";
+    setSelectedPromptVersionId(nextVersionId);
+    if (nextVersionId) {
+      await loadPromptRuns(nextVersionId);
     } else {
       setPromptRuns([]);
     }
@@ -177,6 +232,33 @@ export function App() {
   async function loadPromptRuns(promptVersionId: string) {
     const runs = await listPromptRuns(promptVersionId);
     setPromptRuns(runs);
+  }
+
+  async function loadEvalSuites(useCaseId: string) {
+    const suites = await listEvalSuites(useCaseId);
+    setEvalSuites(suites);
+    if (suites.length > 0) {
+      setSelectedEvalSuiteId(suites[0].id);
+    }
+  }
+
+  async function runIntakeBootstrap() {
+    setLoading(true);
+    setStatus("Creating use case, schema, and generated prompt...");
+    try {
+      const useCase = await createUseCase(DEFAULT_USE_CASE);
+      const schema = await createOutputSchema(DEFAULT_SCHEMA);
+      await generatePrompt({ use_case_id: useCase.id, output_schema_id: schema.id });
+      setSelectedUseCaseId(useCase.id);
+      await Promise.all([refreshUseCases(), refreshOutputSchemas()]);
+      await loadWorkspace(useCase.id);
+      setStage("workspace");
+      setStatus("Intake bootstrap complete.");
+    } catch (error) {
+      setStatus(String(error));
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function hydratePromptStudio() {
@@ -248,14 +330,6 @@ export function App() {
     }
   }
 
-  function parseJsonText(text: string): Record<string, unknown> {
-    const parsed = JSON.parse(text);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      throw new Error("JSON payload must be an object.");
-    }
-    return parsed as Record<string, unknown>;
-  }
-
   async function runPrompt() {
     if (!selectedPromptVersionId) {
       setStatus("Select a prompt version first.");
@@ -264,11 +338,8 @@ export function App() {
     setLoading(true);
     setStatus("Executing prompt run...");
     try {
-      const inputs = parseJsonText(runInputsText);
-      await executePromptRun({
-        prompt_version_id: selectedPromptVersionId,
-        inputs,
-      });
+      const inputs = parseJsonObject(runInputsText);
+      await executePromptRun({ prompt_version_id: selectedPromptVersionId, inputs });
       await loadPromptRuns(selectedPromptVersionId);
       setStatus("Prompt run created.");
     } catch (error) {
@@ -286,7 +357,7 @@ export function App() {
     setLoading(true);
     setStatus("Rendering prompt...");
     try {
-      const inputs = parseJsonText(runInputsText);
+      const inputs = parseJsonObject(runInputsText);
       const rendered = await renderPrompt(selectedPromptVersionId, { inputs });
       setRenderedPrompt(rendered.rendered_prompt);
       setStatus("Rendered prompt ready.");
@@ -305,10 +376,175 @@ export function App() {
     setLoading(true);
     setStatus("Validating structured output...");
     try {
-      const outputPayload = parseJsonText(validationPayload);
+      const outputPayload = parseJsonObject(validationPayload);
       const result = await validateOutput(selectedPromptVersionId, { output_payload: outputPayload });
       setValidationResult(JSON.stringify(result, null, 2));
       setStatus("Output validated.");
+    } catch (error) {
+      setStatus(String(error));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function openEvaluation() {
+    if (!selectedUseCaseId) {
+      setStatus("Select a use case first.");
+      return;
+    }
+    setLoading(true);
+    setStatus("Loading evaluation workspace...");
+    try {
+      await Promise.all([loadPromptSpecs(selectedUseCaseId), loadEvalSuites(selectedUseCaseId)]);
+      setStage("evaluate");
+      setStatus("Evaluation workspace loaded.");
+    } catch (error) {
+      setStatus(String(error));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function createSuite() {
+    if (!selectedUseCaseId) {
+      setStatus("Select a use case first.");
+      return;
+    }
+    setLoading(true);
+    setStatus("Creating evaluation suite...");
+    try {
+      const cases = normalizeEvalCases(parseJsonArray(evalCasesText));
+      const metrics = parseJsonArray(evalMetricsText);
+      await createEvalSuite({
+        use_case_id: selectedUseCaseId,
+        name: evalSuiteName,
+        dataset_ref: evalDatasetRef,
+        cases_json: cases,
+        metric_defs_json: metrics,
+        judge_config_json: {},
+      });
+      await loadEvalSuites(selectedUseCaseId);
+      setStatus("Evaluation suite created.");
+    } catch (error) {
+      setStatus(String(error));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function runSuiteEvaluation() {
+    if (!selectedEvalSuiteId || !selectedPromptVersionId) {
+      setStatus("Select eval suite and prompt version first.");
+      return;
+    }
+    setLoading(true);
+    setStatus("Running evaluation...");
+    try {
+      const run = await runEvaluation({
+        eval_suite_id: selectedEvalSuiteId,
+        prompt_version_id: selectedPromptVersionId,
+      });
+      setLatestEvaluationRunId(run.id);
+      const results = await listEvaluationResults(run.id);
+      setEvaluationResults(results);
+      setStatus("Evaluation completed.");
+    } catch (error) {
+      setStatus(String(error));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function runOptimization() {
+    if (!selectedPromptSpecId || !selectedEvalSuiteId) {
+      setStatus("Select prompt spec and eval suite first.");
+      return;
+    }
+    setLoading(true);
+    setStatus("Running optimization workflow...");
+    try {
+      const result = await optimizePrompt({
+        prompt_spec_id: selectedPromptSpecId,
+        eval_suite_id: selectedEvalSuiteId,
+        base_prompt_version_id: selectedPromptVersionId || null,
+        candidate_count: 2,
+        min_overall_score: 0.7,
+      });
+      setOptimizeResult(JSON.stringify(result, null, 2));
+      await loadPromptVersions(selectedPromptSpecId);
+      setStatus("Optimization completed.");
+    } catch (error) {
+      setStatus(String(error));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function openHitl() {
+    setLoading(true);
+    setStatus("Loading HITL review queue...");
+    try {
+      if (selectedUseCaseId) {
+        await Promise.all([loadPromptSpecs(selectedUseCaseId), loadEvalSuites(selectedUseCaseId)]);
+      }
+      const minScore = Number(reviewMinScore);
+      const items = await getReviewQueue({ min_score: minScore, limit: 50 });
+      setReviewQueue(items);
+      setSelectedQueueRunId(items[0]?.run_id ?? "");
+      setStage("hitl");
+      setStatus("HITL queue loaded.");
+    } catch (error) {
+      setStatus(String(error));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function submitFeedback() {
+    if (!selectedQueueRunId) {
+      setStatus("Select a queue item first.");
+      return;
+    }
+    setLoading(true);
+    setStatus("Submitting feedback...");
+    try {
+      const rating = Number(feedbackRating);
+      const feedback = await createFeedbackEvent({
+        run_id: selectedQueueRunId,
+        user_id: "reviewer-demo",
+        rating: Number.isFinite(rating) ? rating : null,
+        correction_text: feedbackCorrection || null,
+        decision: feedbackDecision || null,
+        failure_tags: [],
+        review_notes: feedbackNotes || null,
+        context_json: {},
+      });
+      setFeedbackResult(JSON.stringify(feedback, null, 2));
+      await openHitl();
+      setStatus("Feedback submitted.");
+    } catch (error) {
+      setStatus(String(error));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function runHitlOptimization() {
+    if (!selectedPromptSpecId || !selectedEvalSuiteId) {
+      setStatus("Select prompt spec and eval suite first.");
+      return;
+    }
+    setLoading(true);
+    setStatus("Running optimize-from-feedback...");
+    try {
+      const result = await optimizeFromFeedback({
+        prompt_spec_id: selectedPromptSpecId,
+        eval_suite_id: selectedEvalSuiteId,
+        candidate_count: 2,
+      });
+      setHitlOptimizeResult(JSON.stringify(result, null, 2));
+      await loadPromptVersions(selectedPromptSpecId);
+      setStatus("HITL optimization completed.");
     } catch (error) {
       setStatus(String(error));
     } finally {
@@ -336,12 +572,14 @@ export function App() {
           <button className={stage === "intake" ? "active" : ""} onClick={() => setStage("intake")}>Intake</button>
           <button className={stage === "workspace" ? "active" : ""} onClick={() => setStage("workspace")}>Workspace</button>
           <button className={stage === "prompt" ? "active" : ""} onClick={() => setStage("prompt")}>Prompt Studio</button>
+          <button className={stage === "evaluate" ? "active" : ""} onClick={() => setStage("evaluate")}>Evaluate</button>
+          <button className={stage === "hitl" ? "active" : ""} onClick={() => setStage("hitl")}>HITL</button>
         </aside>
 
         <div className="content">
           <article className="panel">
-            <h1 className="title">MVP Frontend (F1/F3)</h1>
-            <p className="sub">Use case intake, workspace hydration, and prompt studio backed by live APIs.</p>
+            <h1 className="title">MVP Frontend (F1 to F5)</h1>
+            <p className="sub">Intake, prompt authoring, evaluation, optimization, and HITL feedback loop.</p>
           </article>
 
           {stage === "intake" && (
@@ -369,7 +607,21 @@ export function App() {
                   ))}
                 </select>
                 <div className="btns">
-                  <button className="btn secondary" disabled={!selectedUseCaseId || loading} onClick={() => loadWorkspace(selectedUseCaseId)}>
+                  <button
+                    className="btn secondary"
+                    disabled={!selectedUseCaseId || loading}
+                    onClick={async () => {
+                      setLoading(true);
+                      try {
+                        await loadWorkspace(selectedUseCaseId);
+                        setStatus("Workspace hydrated.");
+                      } catch (error) {
+                        setStatus(String(error));
+                      } finally {
+                        setLoading(false);
+                      }
+                    }}
+                  >
                     Hydrate Workspace
                   </button>
                   <button className="btn secondary" disabled={loading} onClick={refreshUseCases}>
@@ -381,22 +633,22 @@ export function App() {
           )}
 
           {stage === "workspace" && (
-            <>
-              <article className="panel">
-                <h3>Workspace Snapshot</h3>
-                <p className="meta">Backed by `GET /use-cases/{'{id}'}/workspace`.</p>
-                <div className="code">{workspaceSummary}</div>
-                <div className="btns">
-                  <button
-                    className="btn primary"
-                    disabled={!selectedUseCaseId || loading}
-                    onClick={hydratePromptStudio}
-                  >
-                    Open Prompt Studio
-                  </button>
-                </div>
-              </article>
-            </>
+            <article className="panel">
+              <h3>Workspace Snapshot</h3>
+              <p className="meta">Backed by `GET /use-cases/{'{id}'}/workspace`.</p>
+              <div className="code">{workspaceSummary}</div>
+              <div className="btns">
+                <button className="btn primary" disabled={!selectedUseCaseId || loading} onClick={hydratePromptStudio}>
+                  Open Prompt Studio
+                </button>
+                <button className="btn secondary" disabled={!selectedUseCaseId || loading} onClick={openEvaluation}>
+                  Open Evaluation
+                </button>
+                <button className="btn secondary" disabled={loading} onClick={openHitl}>
+                  Open HITL
+                </button>
+              </div>
+            </article>
           )}
 
           {stage === "prompt" && (
@@ -533,11 +785,152 @@ export function App() {
                     {promptRuns.map((run) => (
                       <tr key={run.id}>
                         <td>{run.id.slice(0, 8)}</td>
-                        <td>
-                          {run.model_provider}/{run.model_name}
-                        </td>
+                        <td>{run.model_provider}/{run.model_name}</td>
                         <td>{(run.output_text ?? "").slice(0, 80)}</td>
                         <td>{new Date(run.created_at).toLocaleString()}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </article>
+            </>
+          )}
+
+          {stage === "evaluate" && (
+            <>
+              <article className="panel cards-2">
+                <section className="card stack">
+                  <h3>1. Evaluation Suite</h3>
+                  <input className="input" value={evalSuiteName} onChange={(e) => setEvalSuiteName(e.target.value)} placeholder="suite name" />
+                  <input className="input" value={evalDatasetRef} onChange={(e) => setEvalDatasetRef(e.target.value)} placeholder="dataset ref" />
+                  <textarea className="textarea" value={evalCasesText} onChange={(e) => setEvalCasesText(e.target.value)} />
+                  <textarea className="textarea" value={evalMetricsText} onChange={(e) => setEvalMetricsText(e.target.value)} />
+                  <div className="btns">
+                    <button className="btn secondary" disabled={!selectedUseCaseId || loading} onClick={createSuite}>Create Eval Suite</button>
+                    <button className="btn secondary" disabled={!selectedUseCaseId || loading} onClick={() => selectedUseCaseId && loadEvalSuites(selectedUseCaseId)}>Refresh Suites</button>
+                  </div>
+                </section>
+
+                <section className="card stack">
+                  <h3>2. Run and Optimize</h3>
+                  <select className="input" value={selectedEvalSuiteId} onChange={(e) => setSelectedEvalSuiteId(e.target.value)}>
+                    <option value="">Select eval suite</option>
+                    {evalSuites.map((suite) => (
+                      <option key={suite.id} value={suite.id}>{suite.name}</option>
+                    ))}
+                  </select>
+                  <select className="input" value={selectedPromptVersionId} onChange={(e) => setSelectedPromptVersionId(e.target.value)}>
+                    <option value="">Select prompt version</option>
+                    {promptVersions.map((item) => (
+                      <option key={item.id} value={item.id}>{item.semantic_version} | {item.status}</option>
+                    ))}
+                  </select>
+                  <div className="btns">
+                    <button className="btn primary" disabled={!selectedEvalSuiteId || !selectedPromptVersionId || loading} onClick={runSuiteEvaluation}>Run Evaluation</button>
+                    <button className="btn secondary" disabled={!selectedEvalSuiteId || !selectedPromptSpecId || loading} onClick={runOptimization}>Optimize Prompt</button>
+                  </div>
+                  <div className="code">{optimizeResult || "Optimization result will appear here."}</div>
+                </section>
+              </article>
+
+              <article className="panel">
+                <h3>Evaluation Results</h3>
+                <p className="meta">Latest run: {latestEvaluationRunId || "none"}</p>
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>Metric</th>
+                      <th>Score</th>
+                      <th>Confidence</th>
+                      <th>Tags</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {evaluationResults.length === 0 && (
+                      <tr>
+                        <td colSpan={4}>No evaluation results yet.</td>
+                      </tr>
+                    )}
+                    {evaluationResults.map((item) => (
+                      <tr key={item.id}>
+                        <td>{item.metric_name}</td>
+                        <td>{item.score}</td>
+                        <td>{item.confidence ?? ""}</td>
+                        <td>{item.failure_tags.join(", ")}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </article>
+            </>
+          )}
+
+          {stage === "hitl" && (
+            <>
+              <article className="panel cards-2">
+                <section className="card stack">
+                  <h3>1. Review Queue</h3>
+                  <input className="input" value={reviewMinScore} onChange={(e) => setReviewMinScore(e.target.value)} placeholder="min score" />
+                  <button className="btn secondary" disabled={loading} onClick={openHitl}>Load Queue</button>
+                  <select className="input" value={selectedQueueRunId} onChange={(e) => setSelectedQueueRunId(e.target.value)}>
+                    <option value="">Select run</option>
+                    {reviewQueue.map((item) => (
+                      <option key={item.run_id} value={item.run_id}>
+                        {item.run_id.slice(0, 8)} | {item.metric_name}={item.score}
+                      </option>
+                    ))}
+                  </select>
+                </section>
+
+                <section className="card stack">
+                  <h3>2. Submit Feedback</h3>
+                  <select className="input" value={feedbackDecision} onChange={(e) => setFeedbackDecision(e.target.value)}>
+                    <option value="approve">approve</option>
+                    <option value="revise">revise</option>
+                    <option value="reject">reject</option>
+                    <option value="escalate">escalate</option>
+                  </select>
+                  <input className="input" value={feedbackRating} onChange={(e) => setFeedbackRating(e.target.value)} placeholder="rating 1-5" />
+                  <textarea className="textarea" value={feedbackCorrection} onChange={(e) => setFeedbackCorrection(e.target.value)} placeholder="correction text" />
+                  <textarea className="textarea" value={feedbackNotes} onChange={(e) => setFeedbackNotes(e.target.value)} placeholder="review notes" />
+                  <button className="btn primary" disabled={!selectedQueueRunId || loading} onClick={submitFeedback}>Submit Feedback</button>
+                  <div className="code">{feedbackResult || "Feedback response will appear here."}</div>
+                </section>
+              </article>
+
+              <article className="panel">
+                <h3>3. Optimize From Feedback</h3>
+                <div className="btns">
+                  <button className="btn secondary" disabled={!selectedPromptSpecId || !selectedEvalSuiteId || loading} onClick={runHitlOptimization}>
+                    Run Optimize From Feedback
+                  </button>
+                </div>
+                <div className="code">{hitlOptimizeResult || "HITL optimization result will appear here."}</div>
+              </article>
+
+              <article className="panel">
+                <h3>Queue Items</h3>
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>Run</th>
+                      <th>Metric</th>
+                      <th>Score</th>
+                      <th>Output</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {reviewQueue.length === 0 && (
+                      <tr>
+                        <td colSpan={4}>No review items.</td>
+                      </tr>
+                    )}
+                    {reviewQueue.map((item) => (
+                      <tr key={item.run_id}>
+                        <td>{item.run_id.slice(0, 8)}</td>
+                        <td>{item.metric_name}</td>
+                        <td>{item.score}</td>
+                        <td>{(item.output_text ?? "").slice(0, 80)}</td>
                       </tr>
                     ))}
                   </tbody>
