@@ -63,6 +63,8 @@ Langfuse (self-hosted via Docker Compose):
 
 ## API (Prototype, Unversioned)
 
+Current implementation exposes the following legacy/prototype endpoints:
+
 - `POST /use-cases`
 - `GET /use-cases`
 - `GET /use-cases/{use_case_id}`
@@ -95,6 +97,13 @@ Langfuse (self-hosted via Docker Compose):
 - `POST /hitl/optimize-from-feedback`
 - `POST /workflows/generate-prompt`
 - `POST /workflows/optimize-prompt`
+
+Target API contracts for the evaluation-first MVP are documented in:
+
+- `docs/API_CONTRACTS_QUALITY_LOOP.md`
+- `docs/API_MIGRATION_PLAN.md`
+
+The target model keeps one responsibility per API while reducing UI orchestration complexity by introducing quality-loop contracts (`/quality/*`) and an optional BFF layer for seamless SPA UX.
 
 Sample create request:
 
@@ -225,6 +234,10 @@ Backend API URL: `http://localhost:8000`
 ## Documentation
 
 - MVP workflows (start here): `docs/MVP_WORKFLOWS.md`
+- Product vision: `docs/PRODUCT_VISION.md`
+- UI/UX contributor guide: `docs/UI_UX_CONTRIBUTING.md`
+- Quality-loop API contracts: `docs/API_CONTRACTS_QUALITY_LOOP.md`
+- API migration plan: `docs/API_MIGRATION_PLAN.md`
 - Architecture: `docs/ARCHITECTURE.md`
 - Roadmap: `docs/ROADMAP.md`
 - Docs index: `docs/README.md`

@@ -5,6 +5,10 @@
 This document describes the current architecture and near-term target architecture for contributors.
 
 For MVP user-facing flow and scope boundaries, use `docs/MVP_WORKFLOWS.md` as the primary execution guide.
+For target contracts and migration, see:
+
+- `docs/API_CONTRACTS_QUALITY_LOOP.md`
+- `docs/API_MIGRATION_PLAN.md`
 
 ## Architectural Style
 
@@ -22,21 +26,27 @@ For MVP user-facing flow and scope boundaries, use `docs/MVP_WORKFLOWS.md` as th
 [React Frontend/UI/CLI]
      |
      v
-[FastAPI Interfaces]
+[FastAPI Interfaces (Domain APIs)]
      |
      v
 [Application Services]
      |
-     +------------------------+
-     |                        |
-     v                        v
-[LangGraph Workflows]    [Repositories]
-     |                        |
-     v                        v
-[LLM Providers + RAG]     [PostgreSQL]
+     +-----------------------------------+
+     |                                   |
+     v                                   v
+[Quality Loop Orchestration]        [Repositories]
+     |                                   |
+     v                                   v
+[LangGraph Workflows + Strategy Planner] [PostgreSQL]
      |
      v
 [Langfuse Tracing]
+```
+
+Optional UX composition layer:
+
+```text
+[React SPA] -> [BFF (REST/GraphQL optional)] -> [FastAPI Domain APIs]
 ```
 
 ## Runtime Components
@@ -44,6 +54,7 @@ For MVP user-facing flow and scope boundaries, use `docs/MVP_WORKFLOWS.md` as th
 - Frontend app (React + Vite): intake/workspace UX and API-backed workflows
 - API app: request handling, validation, DI wiring
 - Services: use-case orchestration and business rules
+- Quality loop services: directive resolution, scenario execution, scoring, optimization planning
 - Repositories: persistence abstraction + SQLAlchemy implementations
 - Workflow layer: LangGraph graphs for generation/evaluation/optimization
 - Observability: Langfuse traces + app metrics (planned expansion)
@@ -62,6 +73,15 @@ For MVP user-facing flow and scope boundaries, use `docs/MVP_WORKFLOWS.md` as th
   - `experiments`
   - `feedback_events`
 
+Target additive tables for quality-loop model:
+
+- `evaluation_directives`
+- `evaluation_input_sets`
+- `evaluation_input_cases`
+- `quality_runs`
+- `quality_run_case_results`
+- optional `optimization_runs`
+
 ## API Principles (Current)
 
 - Unversioned REST during prototype stage
@@ -71,6 +91,8 @@ For MVP user-facing flow and scope boundaries, use `docs/MVP_WORKFLOWS.md` as th
 Future:
 
 - Introduce `/api/v1` once external integrations stabilize
+- Keep domain APIs single-responsibility and composable
+- Use optional BFF only for UX orchestration, not domain logic ownership
 
 ## Design Decisions
 

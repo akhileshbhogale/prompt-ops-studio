@@ -19,9 +19,9 @@ Workflow-first planning for MVP is documented in `docs/MVP_WORKFLOWS.md`.
 
 ## MVP Priority Order (Current)
 
-1. Complete and stabilize Workflow 1 to Workflow 4 in `docs/MVP_WORKFLOWS.md`
-2. Deliver React frontend for F1/F2 and then extend to Prompt/Eval/HITL flows
-3. Validate with early users and collect feedback on real usage
+1. Implement quality-loop contracts in `docs/API_CONTRACTS_QUALITY_LOOP.md`
+2. Migrate frontend to seamless quality-loop UX (single-flow interaction)
+3. Validate decision confidence with early users and collect failure-driven feedback
 
 Only after the above should contributors expand into non-MVP capabilities.
 
@@ -32,19 +32,17 @@ Only after the above should contributors expand into non-MVP capabilities.
 - Persist draft and promoted prompt versions
 - Add structured output schema contracts
 
-## M2: Evaluation Pipeline
+## M2: Quality Loop Contracts
 
-- Benchmark dataset ingestion
-- Deterministic metric runners
-- LLM-as-judge integration with trace capture
-- Eval summary endpoints and reports
+- Add `quality/directives` and `quality/input-sets`
+- Add `quality/runs` baseline evaluation endpoint
+- Add unified quality report endpoint with per-case evidence
 
-## M3: Optimization Loop
+## M3: Feedback-Priority Optimization
 
-- Candidate mutation strategies
-- Ranking and guardrail logic
-- A/B or bandit experiment assignment
-- Automated promotion proposals
+- Add `quality/runs/{id}/reviews`
+- Add `quality/runs/{id}/optimize` with targeted strategy planner
+- Add `quality/runs/{id}/promote`
 
 ## M4: Human-in-the-Loop
 
@@ -58,6 +56,7 @@ Only after the above should contributors expand into non-MVP capabilities.
 - Security docs and threat model
 - CI pipelines for lint/test/migrations
 - Helm hardening and environment profiles
+- Legacy endpoint deprecation strategy from `docs/API_MIGRATION_PLAN.md`
 
 ## Good First Issues
 
