@@ -1,98 +1,46 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Wireframes - PromptOps Studio</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PromptOps Studio - MVP Target Wireframes</title>
     <link rel="stylesheet" href="./styles.css" />
-    <style>
-      .deck {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 14px;
-      }
-      .deck a {
-        text-decoration: none;
-        color: inherit;
-      }
-      .tile {
-        border: 1px solid var(--line);
-        border-radius: 14px;
-        padding: 16px;
-        background: #fff;
-        transition: transform 140ms ease, box-shadow 140ms ease;
-      }
-      .tile:hover {
-        transform: translateY(-2px);
-        box-shadow: var(--shadow);
-      }
-      .tile h3 {
-        margin: 0 0 6px;
-      }
-      .tile p {
-        margin: 0;
-        font-size: 14px;
-        color: var(--ink-1);
-      }
-      @media (max-width: 960px) {
-        .deck {
-          grid-template-columns: 1fr;
-        }
-      }
-    </style>
   </head>
   <body>
     <main class="shell">
-      <div class="topbar">
-        <div class="brand">PromptOps Studio</div>
-        <div class="pill">Wireframe Demo Launcher</div>
-      </div>
-
-      <article class="panel" style="margin-bottom: 16px">
-        <h1 class="title">MVP User Flow Wireframes</h1>
-        <p class="sub">
-          Use this page to navigate demo screens during stakeholder walkthroughs.
-        </p>
-        <div class="btns" style="margin-top: 10px">
-          <button id="resetDemo" class="btn secondary">Reset Demo State</button>
+      <header class="topbar">
+        <div>
+          <div class="brand">PromptOps Studio</div>
+          <div class="meta">MVP target UX wireframes (mock data, no API dependency)</div>
         </div>
-        <div id="resetStatus" class="meta" style="margin-top: 8px"></div>
-      </article>
+        <div class="tag">Wireframe Pack vNext</div>
+      </header>
 
-      <section class="deck">
-        <a href="./01-intake-and-setup.html">
-          <div class="tile">
-            <h3>1. Intake and Setup</h3>
-            <p>Capture use-case intent, constraints, and output schema contract.</p>
-          </div>
-        </a>
-        <a href="./02-prompt-studio.html">
-          <div class="tile">
+      <section class="panel">
+        <h2>Target UX Flow</h2>
+        <p class="meta">
+          These screens represent the intended user experience for MVP: guided prompt lifecycle
+          with a single-flow Quality Gate.
+        </p>
+        <div class="grid-2">
+          <a class="panel" href="./01-intake-and-setup.html">
+            <h3>1. Intake + Prompt Source</h3>
+            <p class="meta">Define use case in natural language. Choose AI-generated or user-authored prompt.</p>
+          </a>
+          <a class="panel" href="./02-prompt-studio.html">
             <h3>2. Prompt Studio</h3>
-            <p>Author prompt versions, preview rendering, execute runs, validate outputs.</p>
-          </div>
-        </a>
-        <a href="./03-evaluate-optimize.html">
-          <div class="tile">
-            <h3>3. Evaluate and Optimize</h3>
-            <p>Compare candidate versions, inspect scores, and promote with guardrails.</p>
-          </div>
-        </a>
-        <a href="./04-hitl-review.html">
-          <div class="tile">
-            <h3>4. HITL Review Queue</h3>
-            <p>Review flagged outputs, submit feedback, and drive optimization loops.</p>
-          </div>
-        </a>
+            <p class="meta">Edit prompt, run sample input, and validate structured output before quality loop.</p>
+          </a>
+          <a class="panel" href="./03-quality-gate-flow.html">
+            <h3>3. Quality Gate (Single Flow)</h3>
+            <p class="meta">Run, inspect results, review low-score cases, optimize, and re-test in one page.</p>
+          </a>
+          <a class="panel" href="./04-promotion-and-hand-off.html">
+            <h3>4. Promotion + Hand-off</h3>
+            <p class="meta">Compare candidate vs baseline, promote final version, and capture release notes.</p>
+          </a>
+        </div>
       </section>
     </main>
-    <script src="./app.js"></script>
-    <script>
-      const resetStatus = document.getElementById("resetStatus");
-      document.getElementById("resetDemo").addEventListener("click", () => {
-        PESDemo.clearState();
-        resetStatus.textContent = "Demo state cleared. API base reset to http://localhost:8000.";
-      });
-    </script>
   </body>
 </html>

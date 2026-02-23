@@ -1,10 +1,11 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 
 from prompt_engineering_system.application.errors import EntityNotFoundError, ValidationError
 from prompt_engineering_system.application.services.feedback_service import FeedbackService
 from prompt_engineering_system.interfaces.api.deps import get_feedback_service
+from prompt_engineering_system.interfaces.api.routes._deprecation import set_deprecation_headers
 from prompt_engineering_system.interfaces.api.schemas.feedback import (
     CreateFeedbackEventRequest,
     FeedbackEventResponse,
@@ -16,8 +17,10 @@ router = APIRouter(prefix="/feedback-events", tags=["feedback-events"])
 @router.post("", response_model=FeedbackEventResponse, status_code=status.HTTP_201_CREATED)
 def create_feedback_event(
     payload: CreateFeedbackEventRequest,
+    response: Response,
     service: FeedbackService = Depends(get_feedback_service),
 ) -> FeedbackEventResponse:
+    set_deprecation_headers(response, replacement="/quality/runs/{quality_run_id}/reviews")
     context = dict(payload.context_json)
     if payload.failure_tags:
         context["failure_tags"] = payload.failure_tags

@@ -12,6 +12,11 @@ from prompt_engineering_system.domain.entities import (
     OutputSchema,
     PromptSpec,
     PromptVersion,
+    QualityDirective,
+    QualityInputSet,
+    QualityOptimizationRun,
+    QualityRun,
+    QualityRunCaseResult,
     ReviewQueueItem,
     UseCase,
 )
@@ -244,4 +249,117 @@ class FeedbackEventRepository(ABC):
 
     @abstractmethod
     def list_review_queue(self, *, min_score: float, limit: int) -> list[ReviewQueueItem]:
+        raise NotImplementedError
+
+
+class QualityDirectiveRepository(ABC):
+    @abstractmethod
+    def create(
+        self,
+        *,
+        use_case_id: UUID,
+        name: str,
+        version: int,
+        metrics_json: list[dict[str, object]],
+        decision_policy_json: dict[str, object],
+        judge_config_json: dict[str, object],
+        optimization_strategy_map_json: dict[str, list[str]],
+    ) -> QualityDirective:
+        raise NotImplementedError
+
+    @abstractmethod
+    def get_by_id(self, directive_id: UUID) -> QualityDirective | None:
+        raise NotImplementedError
+
+    @abstractmethod
+    def list_by_use_case(self, use_case_id: UUID) -> list[QualityDirective]:
+        raise NotImplementedError
+
+
+class QualityInputSetRepository(ABC):
+    @abstractmethod
+    def create(
+        self,
+        *,
+        use_case_id: UUID,
+        name: str,
+        version: int,
+        inputs_json: list[dict[str, object]],
+    ) -> QualityInputSet:
+        raise NotImplementedError
+
+    @abstractmethod
+    def get_by_id(self, input_set_id: UUID) -> QualityInputSet | None:
+        raise NotImplementedError
+
+    @abstractmethod
+    def list_by_use_case(self, use_case_id: UUID) -> list[QualityInputSet]:
+        raise NotImplementedError
+
+
+class QualityRunRepository(ABC):
+    @abstractmethod
+    def create(
+        self,
+        *,
+        use_case_id: UUID,
+        prompt_spec_id: UUID,
+        prompt_version_id: UUID,
+        directive_id: UUID,
+        input_set_id: UUID,
+        eval_suite_id: UUID | None,
+        evaluation_run_id: UUID | None,
+        status: str,
+        baseline_summary_json: dict[str, object],
+        recommendation: str,
+    ) -> QualityRun:
+        raise NotImplementedError
+
+    @abstractmethod
+    def get_by_id(self, quality_run_id: UUID) -> QualityRun | None:
+        raise NotImplementedError
+
+    @abstractmethod
+    def list_by_prompt_spec(self, prompt_spec_id: UUID, limit: int) -> list[QualityRun]:
+        raise NotImplementedError
+
+
+class QualityRunCaseResultRepository(ABC):
+    @abstractmethod
+    def create(
+        self,
+        *,
+        quality_run_id: UUID,
+        model_run_id: UUID | None,
+        case_id: str,
+        scenario_type: str,
+        input_payload_json: dict[str, object],
+        output_text: str | None,
+        metrics_json: list[dict[str, object]],
+        failure_modes_json: list[str],
+    ) -> QualityRunCaseResult:
+        raise NotImplementedError
+
+    @abstractmethod
+    def list_by_quality_run(self, quality_run_id: UUID) -> list[QualityRunCaseResult]:
+        raise NotImplementedError
+
+
+class QualityOptimizationRunRepository(ABC):
+    @abstractmethod
+    def create(
+        self,
+        *,
+        quality_run_id: UUID,
+        source_prompt_version_id: UUID,
+        best_candidate_prompt_version_id: UUID,
+        candidate_scores_json: dict[str, float],
+        applied_strategies_json: list[dict[str, object]],
+        feedback_priority: str,
+        recommendation: str,
+    ) -> QualityOptimizationRun:
+        raise NotImplementedError
+
+    @abstractmethod
+    def get_by_id(self, optimization_run_id: UUID) -> QualityOptimizationRun | None:
         raise NotImplementedError

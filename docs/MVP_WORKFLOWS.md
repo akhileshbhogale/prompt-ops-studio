@@ -157,7 +157,7 @@ Measure quality and promote better candidates with explicit guardrails.
 
 ### Wireframe mapping
 
-- `docs/wireframes/03-evaluate-optimize.html`
+- `docs/wireframes/03-quality-gate-flow.html`
 
 ### UX simplification note
 
@@ -198,7 +198,8 @@ Capture reviewer judgment for weak outputs and feed it into prompt improvement l
 
 ### Wireframe mapping
 
-- `docs/wireframes/04-hitl-review.html`
+- `docs/wireframes/03-quality-gate-flow.html`
+- `docs/wireframes/04-promotion-and-hand-off.html`
 
 ### UX simplification note
 

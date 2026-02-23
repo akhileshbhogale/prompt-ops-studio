@@ -29,6 +29,18 @@ Target user-facing contracts are defined in `docs/API_CONTRACTS_QUALITY_LOOP.md`
 
 ## Migration Strategy
 
+Current backend progress snapshot:
+
+- Completed:
+  - additive `quality/*` APIs are available
+  - directives and input sets are persisted in dedicated tables (`quality_directives`, `quality_input_sets`)
+  - quality run summary/report now persist in dedicated tables (`quality_runs`, `quality_run_case_results`)
+  - quality optimization attempts now persist in dedicated table (`quality_optimization_runs`)
+- In progress:
+  - optimization still uses shared legacy evaluation services internally (API surface is new, orchestration is transitional)
+- Not started:
+  - legacy endpoint removal and DB cleanup of old eval-focused UX pathways
+
 ### Phase 0: Documentation and Alignment (done first)
 
 1. Publish product vision.
@@ -56,6 +68,9 @@ Implementation note:
 Exit criteria:
 - end-to-end quality loop can run entirely on new APIs.
 
+Status:
+- done (API surface implemented)
+
 ### Phase 2: Dual-Path Frontend Integration
 
 1. Build adapter layer in frontend:
@@ -72,6 +87,12 @@ Exit criteria:
 
 Exit criteria:
 - seamless quality-loop UX uses only new APIs in default mode.
+
+Status:
+- in progress
+- completed in this increment:
+  - React quality workflow now uses `quality/*` endpoints for run/report/review/optimize/promote
+  - legacy endpoints emit deprecation headers for migration visibility
 
 ### Phase 3: Optional BFF Stabilization
 
@@ -111,6 +132,9 @@ Deprecation process:
 Exit criteria:
 - default public UX path does not rely on deprecated endpoints.
 
+Status:
+- not started
+
 ## Endpoint Mapping Table
 
 | Legacy Endpoint | Target Endpoint | Migration Notes |
@@ -131,7 +155,7 @@ Exit criteria:
 - `evaluation_input_cases`
 - `quality_runs`
 - `quality_run_case_results`
-- optional `optimization_runs`
+- `quality_optimization_runs`
 
 2. Keep existing `eval_*`, `feedback_events`, `prompt_versions` tables during transition.
 
@@ -173,4 +197,5 @@ Required before deprecation:
 - Mitigation: replay test fixtures and compare summary deltas.
 
 3. Risk: contributor confusion during dual-path period.
-- Mitigation: feature flag docs and clear “target contract” references in README/docs index.
+- Mitigation: feature flag docs and clear "target contract" references in README/docs index.
+

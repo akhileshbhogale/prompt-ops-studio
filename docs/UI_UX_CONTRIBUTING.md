@@ -133,7 +133,7 @@ Domain API contracts are defined in `docs/API_CONTRACTS_QUALITY_LOOP.md`.
 
 ## Suggested Deliverables for UX Contributors
 
-1. Updated wireframes in `docs/wireframes/` (do not remove classic references).
+1. Updated target wireframes in `docs/wireframes/` (do not remove classic references).
 2. UX copy improvements and naming consistency proposal.
 3. Component-level interaction spec for frontend implementation.
 4. Lightweight usability checklist for PR reviews.

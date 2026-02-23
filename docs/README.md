@@ -8,7 +8,8 @@
 - `API_MIGRATION_PLAN.md`: phased migration from current endpoints to quality-loop APIs
 - `ARCHITECTURE.md`: system architecture, runtime components, and design decisions
 - `ROADMAP.md`: milestones and contribution priorities
-- `wireframes/`: API-backed UX reference used to guide frontend implementation
+- `wireframes/`: mock-data wireframes for target MVP UX (single-flow Quality Gate)
+- `wireframes-classic/`: original static wireframe references
 
 Repository-level docs:
 

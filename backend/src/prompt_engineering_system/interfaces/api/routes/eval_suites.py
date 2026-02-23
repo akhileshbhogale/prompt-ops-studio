@@ -1,9 +1,10 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from prompt_engineering_system.application.errors import EntityNotFoundError
 from prompt_engineering_system.application.services.eval_suite_service import EvalSuiteService
+from prompt_engineering_system.interfaces.api.routes._deprecation import set_deprecation_headers
 from prompt_engineering_system.interfaces.api.deps import get_eval_suite_service
 from prompt_engineering_system.interfaces.api.schemas.eval_suite import (
     CreateEvalSuiteRequest,
@@ -16,8 +17,13 @@ router = APIRouter(prefix="/eval-suites", tags=["eval-suites"])
 @router.post("", response_model=EvalSuiteResponse, status_code=status.HTTP_201_CREATED)
 def create_eval_suite(
     payload: CreateEvalSuiteRequest,
+    response: Response,
     service: EvalSuiteService = Depends(get_eval_suite_service),
 ) -> EvalSuiteResponse:
+    set_deprecation_headers(
+        response,
+        replacement="/quality/directives",
+    )
     try:
         suite = service.create_eval_suite(
             use_case_id=payload.use_case_id,
@@ -50,4 +56,3 @@ def list_eval_suites(
 ) -> list[EvalSuiteResponse]:
     suites = service.list_eval_suites(use_case_id)
     return [EvalSuiteResponse.model_validate(item) for item in suites]
-

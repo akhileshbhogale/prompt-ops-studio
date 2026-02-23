@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from prompt_engineering_system.application.errors import (
     EntityNotFoundError,
@@ -9,6 +9,7 @@ from prompt_engineering_system.application.errors import (
 )
 from prompt_engineering_system.application.services.evaluation_service import EvaluationService
 from prompt_engineering_system.interfaces.api.deps import get_evaluation_service
+from prompt_engineering_system.interfaces.api.routes._deprecation import set_deprecation_headers
 from prompt_engineering_system.interfaces.api.schemas.evaluation import (
     EvalResultResponse,
     EvaluationRunResponse,
@@ -21,8 +22,10 @@ router = APIRouter(prefix="/evaluations", tags=["evaluations"])
 @router.post("/run", response_model=EvaluationRunResponse, status_code=status.HTTP_201_CREATED)
 def run_evaluation(
     payload: RunEvaluationRequest,
+    response: Response,
     service: EvaluationService = Depends(get_evaluation_service),
 ) -> EvaluationRunResponse:
+    set_deprecation_headers(response, replacement="/quality/runs")
     try:
         run = service.run_evaluation(
             eval_suite_id=payload.eval_suite_id,
@@ -57,7 +60,9 @@ def get_evaluation_run(
 @router.get("/{evaluation_run_id}/results", response_model=list[EvalResultResponse])
 def list_evaluation_results(
     evaluation_run_id: UUID,
+    response: Response,
     service: EvaluationService = Depends(get_evaluation_service),
 ) -> list[EvalResultResponse]:
+    set_deprecation_headers(response, replacement="/quality/runs/{quality_run_id}")
     results = service.list_results(evaluation_run_id)
     return [EvalResultResponse.model_validate(item) for item in results]

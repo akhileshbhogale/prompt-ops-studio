@@ -15,6 +15,16 @@ from prompt_engineering_system.application.services.prompt_version_service impor
 from prompt_engineering_system.application.services.prompt_workflow_service import (
     PromptWorkflowService,
 )
+from prompt_engineering_system.application.services.quality_directive_service import (
+    QualityDirectiveService,
+)
+from prompt_engineering_system.application.services.quality_input_set_service import (
+    QualityInputSetService,
+)
+from prompt_engineering_system.application.services.quality_optimization_run_service import (
+    QualityOptimizationRunService,
+)
+from prompt_engineering_system.application.services.quality_run_service import QualityRunService
 from prompt_engineering_system.application.services.use_case_service import UseCaseService
 from prompt_engineering_system.application.services.workspace_service import WorkspaceService
 from prompt_engineering_system.core.config import Settings, get_settings
@@ -27,6 +37,11 @@ from prompt_engineering_system.domain.repositories import (
     OutputSchemaRepository,
     PromptSpecRepository,
     PromptVersionRepository,
+    QualityDirectiveRepository,
+    QualityInputSetRepository,
+    QualityOptimizationRunRepository,
+    QualityRunCaseResultRepository,
+    QualityRunRepository,
     UseCaseRepository,
 )
 from prompt_engineering_system.infrastructure.db.session import get_db_session
@@ -57,6 +72,11 @@ from prompt_engineering_system.infrastructure.repositories import (
     SQLAlchemyOutputSchemaRepository,
     SQLAlchemyPromptSpecRepository,
     SQLAlchemyPromptVersionRepository,
+    SQLAlchemyQualityDirectiveRepository,
+    SQLAlchemyQualityInputSetRepository,
+    SQLAlchemyQualityOptimizationRunRepository,
+    SQLAlchemyQualityRunCaseResultRepository,
+    SQLAlchemyQualityRunRepository,
     SQLAlchemyUseCaseRepository,
 )
 from prompt_engineering_system.infrastructure.observability import ObservabilityTracer
@@ -119,6 +139,36 @@ def get_feedback_event_repository(
     db: Session = Depends(get_db_session),
 ) -> FeedbackEventRepository:
     return SQLAlchemyFeedbackEventRepository(db)
+
+
+def get_quality_directive_repository(
+    db: Session = Depends(get_db_session),
+) -> QualityDirectiveRepository:
+    return SQLAlchemyQualityDirectiveRepository(db)
+
+
+def get_quality_input_set_repository(
+    db: Session = Depends(get_db_session),
+) -> QualityInputSetRepository:
+    return SQLAlchemyQualityInputSetRepository(db)
+
+
+def get_quality_run_repository(
+    db: Session = Depends(get_db_session),
+) -> QualityRunRepository:
+    return SQLAlchemyQualityRunRepository(db)
+
+
+def get_quality_run_case_result_repository(
+    db: Session = Depends(get_db_session),
+) -> QualityRunCaseResultRepository:
+    return SQLAlchemyQualityRunCaseResultRepository(db)
+
+
+def get_quality_optimization_run_repository(
+    db: Session = Depends(get_db_session),
+) -> QualityOptimizationRunRepository:
+    return SQLAlchemyQualityOptimizationRunRepository(db)
 
 
 def get_workspace_service(
@@ -265,6 +315,52 @@ def get_eval_suite_service(
     )
 
 
+def get_quality_directive_service(
+    repository: QualityDirectiveRepository = Depends(get_quality_directive_repository),
+    use_case_repository: UseCaseRepository = Depends(get_use_case_repository),
+) -> QualityDirectiveService:
+    return QualityDirectiveService(
+        quality_directive_repository=repository,
+        use_case_repository=use_case_repository,
+    )
+
+
+def get_quality_input_set_service(
+    repository: QualityInputSetRepository = Depends(get_quality_input_set_repository),
+    use_case_repository: UseCaseRepository = Depends(get_use_case_repository),
+) -> QualityInputSetService:
+    return QualityInputSetService(
+        quality_input_set_repository=repository,
+        use_case_repository=use_case_repository,
+    )
+
+
+def get_quality_run_service(
+    quality_run_repository: QualityRunRepository = Depends(get_quality_run_repository),
+    quality_run_case_result_repository: QualityRunCaseResultRepository = Depends(
+        get_quality_run_case_result_repository
+    ),
+    evaluation_run_repository: EvaluationRunRepository = Depends(get_evaluation_run_repository),
+    eval_result_repository: EvalResultRepository = Depends(get_eval_result_repository),
+    model_run_repository: ModelRunRepository = Depends(get_model_run_repository),
+) -> QualityRunService:
+    return QualityRunService(
+        quality_run_repository=quality_run_repository,
+        quality_run_case_result_repository=quality_run_case_result_repository,
+        evaluation_run_repository=evaluation_run_repository,
+        eval_result_repository=eval_result_repository,
+        model_run_repository=model_run_repository,
+    )
+
+
+def get_quality_optimization_run_service(
+    repository: QualityOptimizationRunRepository = Depends(get_quality_optimization_run_repository),
+) -> QualityOptimizationRunService:
+    return QualityOptimizationRunService(
+        quality_optimization_run_repository=repository,
+    )
+
+
 def get_evaluation_service(
     eval_suite_repository: EvalSuiteRepository = Depends(get_eval_suite_repository),
     evaluation_run_repository: EvaluationRunRepository = Depends(get_evaluation_run_repository),
@@ -361,6 +457,15 @@ __all__ = [
     "get_prompt_workflow_service",
     "get_prompt_version_repository",
     "get_prompt_version_service",
+    "get_quality_directive_repository",
+    "get_quality_directive_service",
+    "get_quality_input_set_repository",
+    "get_quality_input_set_service",
+    "get_quality_optimization_run_repository",
+    "get_quality_optimization_run_service",
+    "get_quality_run_case_result_repository",
+    "get_quality_run_repository",
+    "get_quality_run_service",
     "get_use_case_repository",
     "get_use_case_service",
     "get_workspace_service",

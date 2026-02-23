@@ -8,6 +8,15 @@ from .sqlalchemy_model_run_repository import SQLAlchemyModelRunRepository
 from .sqlalchemy_output_schema_repository import SQLAlchemyOutputSchemaRepository
 from .sqlalchemy_prompt_spec_repository import SQLAlchemyPromptSpecRepository
 from .sqlalchemy_prompt_version_repository import SQLAlchemyPromptVersionRepository
+from .sqlalchemy_quality_directive_repository import SQLAlchemyQualityDirectiveRepository
+from .sqlalchemy_quality_input_set_repository import SQLAlchemyQualityInputSetRepository
+from .sqlalchemy_quality_optimization_run_repository import (
+    SQLAlchemyQualityOptimizationRunRepository,
+)
+from .sqlalchemy_quality_run_case_result_repository import (
+    SQLAlchemyQualityRunCaseResultRepository,
+)
+from .sqlalchemy_quality_run_repository import SQLAlchemyQualityRunRepository
 from .sqlalchemy_use_case_repository import SQLAlchemyUseCaseRepository
 
 __all__ = [
@@ -19,5 +28,10 @@ __all__ = [
     "SQLAlchemyOutputSchemaRepository",
     "SQLAlchemyPromptSpecRepository",
     "SQLAlchemyPromptVersionRepository",
+    "SQLAlchemyQualityDirectiveRepository",
+    "SQLAlchemyQualityInputSetRepository",
+    "SQLAlchemyQualityOptimizationRunRepository",
+    "SQLAlchemyQualityRunCaseResultRepository",
+    "SQLAlchemyQualityRunRepository",
     "SQLAlchemyUseCaseRepository",
 ]

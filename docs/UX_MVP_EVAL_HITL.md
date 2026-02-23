@@ -47,10 +47,11 @@ We also need to support two valid user intents at intake:
 Merge current `Evaluate` and `HITL` UX into a single stage:
 
 - `Quality Gate` (new unified stage)
-  - tab 1: `Run`
-  - tab 2: `Results`
-  - tab 3: `Needs Review`
-  - tab 4: `Improve + Re-test`
+  - step 1: `Define Quality Profile`
+  - step 2: `Run Evaluation`
+  - step 3: `Understand Results`
+  - step 4: `Human Review`
+  - step 5: `Improve + Re-test`
 
 Add one intake decision:
 
@@ -100,11 +101,7 @@ Before:
 - Evaluate and HITL are separate stages with context switching
 
 After:
-- single `Quality Gate` stage with tabs:
-  - Run
-  - Results
-  - Needs Review
-  - Improve + Re-test
+- single `Quality Gate` stage with a linear, one-page flow (no tab switching)
 
 Rationale:
 - users think in one lifecycle, not separate system modules
@@ -232,7 +229,7 @@ For each metric in Results table, render:
   - evaluation rerun
   - refreshed recommendation
 
-## API Mapping (No major contract changes required)
+## API Mapping (Quality Loop Contracts)
 
 No major new API required for prompt source choice:
 
@@ -242,21 +239,21 @@ No major new API required for prompt source choice:
   - `POST /prompt-specs`
   - `POST /prompt-versions`
 
-Existing endpoints support Quality Gate abstraction:
+Current endpoints support Quality Gate abstraction:
 
-- run quality gate: `POST /evaluations/run`
-- get results: `GET /evaluations/{evaluation_run_id}/results`
-- review queue: `GET /hitl/review-queue`
-- submit reviewer decision: `POST /feedback-events`
-- improve from feedback: `POST /hitl/optimize-from-feedback`
-- optional optimization without HITL: `POST /workflows/optimize-prompt`
+- create directive: `POST /quality/directives`
+- create input set: `POST /quality/input-sets`
+- run quality gate: `POST /quality/runs`
+- get unified report: `GET /quality/runs/{quality_run_id}`
+- submit reviewer decision: `POST /quality/runs/{quality_run_id}/reviews`
+- improve from failures and feedback: `POST /quality/runs/{quality_run_id}/optimize`
+- promotion action: `POST /quality/runs/{quality_run_id}/promote`
 - save edited optimized prompt: `POST /prompt-versions`
-- promotion action: `PATCH /prompt-versions/{prompt_version_id}/status`
 
 ## Recommended UI Components (MVP)
 
 1. `PromptSourceSelector` (intake)
-2. `QualityGateTabs` (run, results, review, improve)
+2. `QualityGateFlow` (single-page steps 1-5)
 3. `MetricExplainCard`
 4. `RecommendationBanner`
 5. `PromptDiffEditor` (base vs optimized vs edited)

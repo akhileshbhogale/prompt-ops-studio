@@ -10,6 +10,16 @@ from prompt_engineering_system.application.services.prompt_run_service import Pr
 from prompt_engineering_system.application.services.prompt_spec_service import PromptSpecService
 from prompt_engineering_system.application.services.prompt_version_service import PromptVersionService
 from prompt_engineering_system.application.services.prompt_workflow_service import PromptWorkflowService
+from prompt_engineering_system.application.services.quality_directive_service import (
+    QualityDirectiveService,
+)
+from prompt_engineering_system.application.services.quality_input_set_service import (
+    QualityInputSetService,
+)
+from prompt_engineering_system.application.services.quality_optimization_run_service import (
+    QualityOptimizationRunService,
+)
+from prompt_engineering_system.application.services.quality_run_service import QualityRunService
 from prompt_engineering_system.application.services.use_case_service import UseCaseService
 from prompt_engineering_system.application.services.workspace_service import WorkspaceService
 
@@ -24,6 +34,10 @@ __all__ = [
     "PromptSpecService",
     "PromptVersionService",
     "PromptWorkflowService",
+    "QualityDirectiveService",
+    "QualityInputSetService",
+    "QualityOptimizationRunService",
+    "QualityRunService",
     "UseCaseService",
     "WorkspaceService",
 ]

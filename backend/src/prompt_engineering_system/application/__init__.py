@@ -11,6 +11,10 @@ from prompt_engineering_system.application.services import (
     PromptSpecService,
     PromptVersionService,
     PromptWorkflowService,
+    QualityDirectiveService,
+    QualityInputSetService,
+    QualityOptimizationRunService,
+    QualityRunService,
     UseCaseService,
     WorkspaceService,
 )
@@ -26,6 +30,10 @@ __all__ = [
     "PromptSpecService",
     "PromptVersionService",
     "PromptWorkflowService",
+    "QualityDirectiveService",
+    "QualityInputSetService",
+    "QualityOptimizationRunService",
+    "QualityRunService",
     "UseCaseService",
     "WorkspaceService",
 ]

@@ -1,282 +1,92 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Wireframe - Prompt Studio</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>2. Prompt Studio</title>
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
     <main class="shell">
-      <div class="topbar">
+      <header class="topbar">
         <div class="brand">PromptOps Studio</div>
-        <div class="pill">Wireframe: Prompt Studio</div>
-      </div>
-      <section class="page-grid">
-        <aside class="nav">
-          <h4>MVP Flow</h4>
-          <a href="./01-intake-and-setup.html">1. Intake</a>
-          <a class="active" href="./02-prompt-studio.html">2. Prompt Studio</a>
-          <a href="./03-evaluate-optimize.html">3. Evaluate + Optimize</a>
-          <a href="./04-hitl-review.html">4. HITL Review</a>
-        </aside>
-        <div class="content">
-          <article class="panel">
-            <h1 class="title">Prompt Studio</h1>
-            <p class="sub">Author, version, render, and run prompts with contract-aware output checks.</p>
-          </article>
+        <div class="tag">Step 2</div>
+      </header>
+      <nav class="tabs">
+        <a href="./01-intake-and-setup.html">1. Intake</a>
+        <a class="active" href="./02-prompt-studio.html">2. Prompt Studio</a>
+        <a href="./03-quality-gate-flow.html">3. Quality Gate</a>
+        <a href="./04-promotion-and-hand-off.html">4. Promotion</a>
+      </nav>
 
-          <article class="panel cards-2">
-            <section class="card">
-              <h3>Prompt Editor</h3>
-              <div id="templateVersion" class="meta">Version v1.3.0-candidate</div>
-              <div id="templateBlock" class="code">You are a data engineering interview tutor.
-Question: {{user_input}}
-Audience level: {{level}}
-Return concise bullet points with one practical example.</div>
-              <div class="meta" style="margin-top: 8px">Detected variables: <strong>user_input, level</strong></div>
-              <div class="btns" style="margin-top: 10px">
-                <button id="saveVersionBtn" class="btn primary">Save New Version</button>
-                <button id="renderBtn" class="btn secondary">Render Preview</button>
-              </div>
-            </section>
+      <section class="panel split">
+        <article class="stack">
+          <h2>Prompt Editor</h2>
+          <p class="meta">Draft prompt text and variables before formal quality evaluation.</p>
+          <textarea class="textarea">You are a data engineering interview tutor.
+Always follow system priorities:
+1) obey output schema,
+2) be concise,
+3) avoid speculation.
+User question: {{question}}
+Return JSON only.</textarea>
+          <div class="grid-2">
+            <input class="input" value="Semantic version: 0.0.6" />
+            <input class="input" value="Variables: question" />
+          </div>
+          <div class="btn-row">
+            <button class="btn-primary">Save Prompt Version</button>
+            <button class="btn-secondary">Mark as Candidate</button>
+          </div>
+        </article>
 
-            <section class="card">
-              <h3>Execution Preview</h3>
-              <div class="meta">Model: mock-echo | Provider: mock</div>
-              <div id="executionBlock" class="code">Input
-{
-  "user_input": "What is CDC in data pipelines?",
-  "level": "intermediate"
-}
+        <article class="stack">
+          <h3>Quick Sanity Check</h3>
+          <textarea class="textarea">{"question":"Explain medallion architecture in 5 bullet points."}</textarea>
+          <div class="btn-row">
+            <button class="btn-secondary">Render Prompt</button>
+            <button class="btn-primary">Execute Sample Run</button>
+          </div>
+          <div class="code">Rendered prompt preview...
+User question: Explain medallion architecture in 5 bullet points.
+Return JSON only.</div>
+          <div class="banner warn">Schema validation: passed with warning (confidence format accepted as string).</div>
+        </article>
+      </section>
 
-Rendered Prompt
-You are a data engineering interview tutor...
-Question: What is CDC in data pipelines?</div>
-              <div class="btns" style="margin-top: 10px">
-                <button id="executeRunBtn" class="btn primary">Execute Prompt Run</button>
-                <button id="validateBtn" class="btn secondary">Validate Output Schema</button>
-              </div>
-            </section>
-          </article>
-
-          <article class="panel">
-            <h3>Recent Runs</h3>
-            <div id="studioStatus" class="meta">No runs yet.</div>
-            <table class="table">
-              <thead>
-                <tr>
-                  <th>Run ID</th>
-                  <th>Status</th>
-                  <th>Latency</th>
-                  <th>Tokens</th>
-                  <th>Score Snapshot</th>
-                </tr>
-              </thead>
-              <tbody id="runsBody">
-                <tr>
-                  <td>run_17f2</td>
-                  <td>Completed</td>
-                  <td>184 ms</td>
-                  <td>78 / 112</td>
-                  <td>0.82</td>
-                </tr>
-                <tr>
-                  <td>run_17e9</td>
-                  <td>Completed</td>
-                  <td>201 ms</td>
-                  <td>74 / 109</td>
-                  <td>0.79</td>
-                </tr>
-              </tbody>
-            </table>
-          </article>
-        </div>
+      <section class="panel">
+        <h3>Version Timeline (Mock)</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Version</th>
+              <th>Origin</th>
+              <th>Status</th>
+              <th>Created</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>0.0.4</td>
+              <td>generated</td>
+              <td>draft</td>
+              <td>Today 10:03</td>
+            </tr>
+            <tr>
+              <td>0.0.5</td>
+              <td>optimized</td>
+              <td>candidate</td>
+              <td>Today 10:19</td>
+            </tr>
+            <tr>
+              <td>0.0.6</td>
+              <td>optimized_user_edited</td>
+              <td>candidate</td>
+              <td>Today 10:32</td>
+            </tr>
+          </tbody>
+        </table>
       </section>
     </main>
-
-    <script src="./app.js"></script>
-    <script>
-      const statusNode = document.getElementById("studioStatus");
-      const runsBody = document.getElementById("runsBody");
-      const templateVersionNode = document.getElementById("templateVersion");
-      const executionBlock = document.getElementById("executionBlock");
-
-      const demoInputs = { user_input: "What is CDC in data pipelines?", level: "intermediate" };
-      const validationPayload = {
-        answer: "CDC captures and streams changes from source databases.",
-        examples: ["Debezium streaming MySQL binlog to Kafka"],
-        confidence: 0.86,
-      };
-
-      function setStatus(value) {
-        statusNode.textContent = typeof value === "string" ? value : PESDemo.pretty(value);
-      }
-
-      function nextSemanticVersion() {
-        const state = PESDemo.getState();
-        const current = state.semantic_version || "1.3.0";
-        const [major, minor, patch] = current.split(".").map((item) => Number(item) || 0);
-        return `${major}.${minor}.${patch + 1}`;
-      }
-
-      async function ensurePromptSpec() {
-        const state = PESDemo.getState();
-        if (state.prompt_spec_id) {
-          return state.prompt_spec_id;
-        }
-        if (!state.use_case_id) {
-          throw new Error("Missing use_case_id. Complete step 1 first.");
-        }
-
-        const spec = await PESDemo.request("/prompt-specs", {
-          method: "POST",
-          body: JSON.stringify({
-            use_case_id: state.use_case_id,
-            output_schema_id: state.output_schema_id || null,
-            instruction_blocks: [{ role: "system", text: "You are a data engineering interview tutor." }],
-            tool_policy: {},
-            rag_policy: {},
-          }),
-        });
-
-        PESDemo.mergeState({ prompt_spec_id: spec.id });
-        return spec.id;
-      }
-
-      async function saveNewVersion() {
-        const promptSpecId = await ensurePromptSpec();
-        const semanticVersion = nextSemanticVersion();
-        const version = await PESDemo.request("/prompt-versions", {
-          method: "POST",
-          body: JSON.stringify({
-            prompt_spec_id: promptSpecId,
-            semantic_version: semanticVersion,
-            text_template: document.getElementById("templateBlock").textContent,
-            variables: ["user_input", "level"],
-            mutation_metadata: { source: "wireframe-prompt-studio" },
-            status: "draft",
-          }),
-        });
-
-        PESDemo.mergeState({ prompt_version_id: version.id, semantic_version: semanticVersion });
-        templateVersionNode.textContent = `Version v${semanticVersion}`;
-        setStatus({ step: "prompt-version-created", prompt_version_id: version.id });
-      }
-
-      async function renderPreview() {
-        const state = PESDemo.getState();
-        if (!state.prompt_version_id) {
-          throw new Error("No prompt version found. Click Save New Version first.");
-        }
-        const rendered = await PESDemo.request(`/prompt-versions/${state.prompt_version_id}/render`, {
-          method: "POST",
-          body: JSON.stringify({ inputs: demoInputs }),
-        });
-
-        executionBlock.textContent = `Input\n${PESDemo.pretty(demoInputs)}\n\nRendered Prompt\n${rendered.rendered_prompt}`;
-        setStatus("Rendered preview updated.");
-      }
-
-      function prependRunRow(runId, latency, tokensIn, tokensOut) {
-        const row = document.createElement("tr");
-        row.innerHTML = `<td>${PESDemo.shortId(runId)}</td><td>Completed</td><td>${latency ?? "-"} ms</td><td>${tokensIn ?? "-"} / ${tokensOut ?? "-"}</td><td>-</td>`;
-        runsBody.prepend(row);
-        while (runsBody.children.length > 5) {
-          runsBody.removeChild(runsBody.lastChild);
-        }
-      }
-
-      function setRunsFromWorkspace(workspace) {
-        if (!workspace || !workspace.latest_model_run) {
-          return;
-        }
-        const run = workspace.latest_model_run;
-        prependRunRow(run.id, "-", "-", "-");
-        if (run.input_payload_json && Object.keys(run.input_payload_json).length > 0) {
-          executionBlock.textContent = `Input\n${PESDemo.pretty(run.input_payload_json)}\n\nModel Output\n${run.output_text || "(empty output)"}`;
-        }
-      }
-
-      async function executeRun() {
-        const state = PESDemo.getState();
-        if (!state.prompt_version_id) {
-          throw new Error("No prompt version found. Click Save New Version first.");
-        }
-        const run = await PESDemo.request("/prompt-runs/execute", {
-          method: "POST",
-          body: JSON.stringify({ prompt_version_id: state.prompt_version_id, inputs: demoInputs }),
-        });
-
-        PESDemo.mergeState({ run_id: run.id });
-        prependRunRow(run.id, run.latency_ms, run.tokens_in, run.tokens_out);
-        setStatus({ step: "run-executed", run_id: run.id });
-      }
-
-      async function validateOutput() {
-        const state = PESDemo.getState();
-        if (!state.prompt_version_id) {
-          throw new Error("No prompt version found. Click Save New Version first.");
-        }
-        const validation = await PESDemo.request(
-          `/prompt-versions/${state.prompt_version_id}/validate-output`,
-          {
-            method: "POST",
-            body: JSON.stringify({ output_payload: validationPayload }),
-          }
-        );
-        setStatus({ step: "output-validated", validation });
-      }
-
-      document.getElementById("saveVersionBtn").addEventListener("click", async () => {
-        try {
-          await saveNewVersion();
-        } catch (error) {
-          setStatus(String(error));
-        }
-      });
-
-      document.getElementById("renderBtn").addEventListener("click", async () => {
-        try {
-          await renderPreview();
-        } catch (error) {
-          setStatus(String(error));
-        }
-      });
-
-      document.getElementById("executeRunBtn").addEventListener("click", async () => {
-        try {
-          await executeRun();
-        } catch (error) {
-          setStatus(String(error));
-        }
-      });
-
-      document.getElementById("validateBtn").addEventListener("click", async () => {
-        try {
-          await validateOutput();
-        } catch (error) {
-          setStatus(String(error));
-        }
-      });
-
-      (async function init() {
-        try {
-          const state = PESDemo.getState();
-          if (state.use_case_id) {
-            const hydrated = await PESDemo.hydrateWorkspace(state.use_case_id);
-            if (hydrated.semantic_version) {
-              templateVersionNode.textContent = `Version v${hydrated.semantic_version}`;
-            }
-            if (hydrated._workspace) {
-              setRunsFromWorkspace(hydrated._workspace);
-            }
-            setStatus({ step: "workspace-hydrated", use_case_id: state.use_case_id });
-          }
-        } catch (error) {
-          setStatus(String(error));
-        }
-      })();
-    </script>
   </body>
 </html>

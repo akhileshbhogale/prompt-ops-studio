@@ -261,3 +261,182 @@ class FeedbackEventModel(Base):
         nullable=False,
         server_default=func.now(),
     )
+
+
+class QualityDirectiveModel(Base):
+    __tablename__ = "quality_directives"
+
+    id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        primary_key=True,
+        server_default=func.gen_random_uuid(),
+    )
+    use_case_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("use_cases.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    version: Mapped[int] = mapped_column(nullable=False, default=1)
+    metrics_json: Mapped[list[dict[str, object]]] = mapped_column(JSONB, nullable=False, default=list)
+    decision_policy_json: Mapped[dict[str, object]] = mapped_column(JSONB, nullable=False, default=dict)
+    judge_config_json: Mapped[dict[str, object]] = mapped_column(JSONB, nullable=False, default=dict)
+    optimization_strategy_map_json: Mapped[dict[str, list[str]]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=dict,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+
+
+class QualityInputSetModel(Base):
+    __tablename__ = "quality_input_sets"
+
+    id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        primary_key=True,
+        server_default=func.gen_random_uuid(),
+    )
+    use_case_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("use_cases.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    version: Mapped[int] = mapped_column(nullable=False, default=1)
+    inputs_json: Mapped[list[dict[str, object]]] = mapped_column(JSONB, nullable=False, default=list)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+
+
+class QualityRunModel(Base):
+    __tablename__ = "quality_runs"
+
+    id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        primary_key=True,
+        server_default=func.gen_random_uuid(),
+    )
+    use_case_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("use_cases.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    prompt_spec_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("prompt_specs.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    prompt_version_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("prompt_versions.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    directive_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("quality_directives.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    input_set_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("quality_input_sets.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    eval_suite_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("eval_suites.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    evaluation_run_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("evaluation_runs.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    status: Mapped[str] = mapped_column(String(64), nullable=False, default="completed")
+    baseline_summary_json: Mapped[dict[str, object]] = mapped_column(JSONB, nullable=False, default=dict)
+    recommendation: Mapped[str] = mapped_column(String(64), nullable=False, default="revise")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+
+
+class QualityRunCaseResultModel(Base):
+    __tablename__ = "quality_run_case_results"
+
+    id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        primary_key=True,
+        server_default=func.gen_random_uuid(),
+    )
+    quality_run_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("quality_runs.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    model_run_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("model_runs.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    case_id: Mapped[str] = mapped_column(String(255), nullable=False)
+    scenario_type: Mapped[str] = mapped_column(String(64), nullable=False, default="normal")
+    input_payload_json: Mapped[dict[str, object]] = mapped_column(JSONB, nullable=False, default=dict)
+    output_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    metrics_json: Mapped[list[dict[str, object]]] = mapped_column(JSONB, nullable=False, default=list)
+    failure_modes_json: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+
+
+class QualityOptimizationRunModel(Base):
+    __tablename__ = "quality_optimization_runs"
+
+    id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        primary_key=True,
+        server_default=func.gen_random_uuid(),
+    )
+    quality_run_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("quality_runs.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    source_prompt_version_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("prompt_versions.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    best_candidate_prompt_version_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("prompt_versions.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    candidate_scores_json: Mapped[dict[str, float]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=dict,
+    )
+    applied_strategies_json: Mapped[list[dict[str, object]]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+    )
+    feedback_priority: Mapped[str] = mapped_column(String(32), nullable=False, default="high")
+    recommendation: Mapped[str] = mapped_column(String(64), nullable=False, default="revise_candidate")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )

@@ -283,6 +283,9 @@ Response:
 }
 ```
 
+Notes:
+- `optimization_run_id` is persisted and can be used for auditability/tracing in future APIs.
+
 ## Error Contract
 
 All endpoints should return the same error envelope:

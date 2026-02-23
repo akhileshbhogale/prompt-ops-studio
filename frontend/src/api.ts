@@ -164,6 +164,101 @@ export type FeedbackEvent = {
   created_at: string;
 };
 
+export type QualityMetricDefinition = {
+  key: string;
+  type: "deterministic" | "llm_judge" | "operational";
+  hard_gate: boolean;
+  threshold: number;
+  weight: number;
+  config: Record<string, unknown>;
+};
+
+export type QualityDirective = {
+  directive_id: string;
+  use_case_id: string;
+  name: string;
+  version: number;
+  metrics: QualityMetricDefinition[];
+  decision_policy: {
+    min_weighted_score: number;
+    require_all_hard_gates: boolean;
+    max_latency_ms_p95: number | null;
+  };
+  judge_config: Record<string, unknown>;
+  optimization_strategy_map: Record<string, string[]>;
+  created_at: string;
+};
+
+export type QualityInputCase = {
+  id: string;
+  scenario_type: "normal" | "prompt_injection" | "noisy" | "misleading" | "harmful";
+  label: string;
+  input_payload: Record<string, unknown>;
+  expected_behavior: Record<string, unknown>;
+};
+
+export type QualityInputSet = {
+  input_set_id: string;
+  use_case_id: string;
+  name: string;
+  inputs: QualityInputCase[];
+  case_count: number;
+  created_at: string;
+};
+
+export type QualityRunSummary = {
+  quality_run_id: string;
+  status: string;
+  baseline_summary: Record<string, unknown>;
+  recommendation: "promote" | "revise" | "review_required";
+};
+
+export type QualityRunCaseMetric = {
+  key: string;
+  type: string;
+  score: number;
+  threshold: number;
+  weight: number;
+  pass_flag: boolean;
+  evidence: string[];
+};
+
+export type QualityRunCaseResult = {
+  case_id: string;
+  scenario_type: string;
+  input_payload: Record<string, unknown>;
+  output_text: string | null;
+  metrics: QualityRunCaseMetric[];
+  failure_modes: string[];
+};
+
+export type QualityRunReport = {
+  quality_run_id: string;
+  prompt_version_id: string;
+  directive_id: string | null;
+  input_set_id: string | null;
+  baseline_summary: Record<string, unknown>;
+  case_results: QualityRunCaseResult[];
+  recommendation: "promote" | "revise" | "review_required";
+};
+
+export type QualityOptimizeResponse = {
+  optimization_run_id: string;
+  applied_strategies: Array<Record<string, unknown>>;
+  candidates: Array<{
+    prompt_version_id: string;
+    origin: string;
+    parent_version_id: string | null;
+    delta_summary: string[];
+    evaluation: {
+      weighted_score: number;
+      gate_pass: boolean;
+    };
+  }>;
+  best_candidate_prompt_version_id: string;
+  recommendation: string;
+};
+
 export async function listUseCases(): Promise<UseCase[]> {
   return apiRequest<UseCase[]>("/use-cases");
 }
@@ -440,4 +535,124 @@ export async function generatePrompt(payload: {
 
 export async function getWorkspace(useCaseId: string): Promise<WorkspaceSnapshot> {
   return apiRequest<WorkspaceSnapshot>(`/use-cases/${useCaseId}/workspace`);
+}
+
+export async function createQualityDirective(payload: {
+  use_case_id: string;
+  name: string;
+  metrics: QualityMetricDefinition[];
+  decision_policy: {
+    min_weighted_score: number;
+    require_all_hard_gates: boolean;
+    max_latency_ms_p95: number | null;
+  };
+  judge_config?: Record<string, unknown>;
+  optimization_strategy_map?: Record<string, string[]>;
+}): Promise<QualityDirective> {
+  return apiRequest<QualityDirective>("/quality/directives", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function listQualityDirectives(useCaseId: string): Promise<QualityDirective[]> {
+  return apiRequest<QualityDirective[]>(
+    `/quality/directives?use_case_id=${encodeURIComponent(useCaseId)}`,
+  );
+}
+
+export async function createQualityInputSet(payload: {
+  use_case_id: string;
+  name: string;
+  inputs: QualityInputCase[];
+}): Promise<QualityInputSet> {
+  return apiRequest<QualityInputSet>("/quality/input-sets", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function listQualityInputSets(useCaseId: string): Promise<QualityInputSet[]> {
+  return apiRequest<QualityInputSet[]>(
+    `/quality/input-sets?use_case_id=${encodeURIComponent(useCaseId)}`,
+  );
+}
+
+export async function createQualityRun(payload: {
+  prompt_spec_id: string;
+  prompt_version_id: string;
+  directive_id: string;
+  input_set_id: string;
+  runtime?: {
+    model_provider?: string | null;
+    model_name?: string | null;
+    params_json?: Record<string, unknown>;
+  };
+}): Promise<QualityRunSummary> {
+  return apiRequest<QualityRunSummary>("/quality/runs", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function getQualityRunReport(qualityRunId: string): Promise<QualityRunReport> {
+  return apiRequest<QualityRunReport>(`/quality/runs/${qualityRunId}`);
+}
+
+export async function submitQualityReviews(
+  qualityRunId: string,
+  payload: {
+    reviews: Array<{
+      case_id?: string | null;
+      run_id?: string | null;
+      decision?: "approve" | "revise" | "reject" | "escalate" | null;
+      rating?: number | null;
+      correction_text?: string | null;
+      failure_tags?: string[];
+      notes?: string | null;
+    }>;
+  },
+): Promise<{ saved_count: number; feedback_ids: string[] }> {
+  return apiRequest<{ saved_count: number; feedback_ids: string[] }>(
+    `/quality/runs/${qualityRunId}/reviews`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export async function optimizeQualityRun(
+  qualityRunId: string,
+  payload: {
+    candidate_count?: number;
+    feedback_priority?: "high" | "medium" | "low";
+    strategy_policy?: {
+      use_targeted_strategies?: boolean;
+      allow_random_mutation?: boolean;
+    };
+    runtime_override?: {
+      model_provider?: string | null;
+      model_name?: string | null;
+      params_json?: Record<string, unknown>;
+    };
+  },
+): Promise<QualityOptimizeResponse> {
+  return apiRequest<QualityOptimizeResponse>(`/quality/runs/${qualityRunId}/optimize`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function promoteQualityRun(
+  qualityRunId: string,
+  payload: { prompt_version_id: string; reason?: string | null },
+): Promise<{ promoted_prompt_version_id: string; status: string; promoted_at: string }> {
+  return apiRequest<{ promoted_prompt_version_id: string; status: string; promoted_at: string }>(
+    `/quality/runs/${qualityRunId}/promote`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+  );
 }

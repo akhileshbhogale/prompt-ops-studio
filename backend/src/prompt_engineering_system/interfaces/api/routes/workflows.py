@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from prompt_engineering_system.application.errors import (
     EntityNotFoundError,
@@ -7,6 +7,7 @@ from prompt_engineering_system.application.errors import (
 )
 from prompt_engineering_system.application.services.prompt_workflow_service import PromptWorkflowService
 from prompt_engineering_system.interfaces.api.deps import get_prompt_workflow_service
+from prompt_engineering_system.interfaces.api.routes._deprecation import set_deprecation_headers
 from prompt_engineering_system.interfaces.api.schemas.workflow import (
     GeneratePromptWorkflowRequest,
     GeneratePromptWorkflowResponse,
@@ -48,8 +49,10 @@ def generate_prompt(
 )
 def optimize_prompt(
     payload: OptimizePromptWorkflowRequest,
+    response: Response,
     service: PromptWorkflowService = Depends(get_prompt_workflow_service),
 ) -> OptimizePromptWorkflowResponse:
+    set_deprecation_headers(response, replacement="/quality/runs/{quality_run_id}/optimize")
     try:
         result = service.optimize_prompt(
             prompt_spec_id=payload.prompt_spec_id,

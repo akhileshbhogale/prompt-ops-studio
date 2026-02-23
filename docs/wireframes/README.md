@@ -1,4 +1,4 @@
-# Wireframe Pack
+# MVP Target Wireframes (Mock Data)
 
 Run a static server from repo root:
 
@@ -10,10 +10,11 @@ Then open:
 
 1. `http://localhost:8081/docs/wireframes/01-intake-and-setup.html`
 2. `http://localhost:8081/docs/wireframes/02-prompt-studio.html`
-3. `http://localhost:8081/docs/wireframes/03-evaluate-optimize.html`
-4. `http://localhost:8081/docs/wireframes/04-hitl-review.html`
+3. `http://localhost:8081/docs/wireframes/03-quality-gate-flow.html`
+4. `http://localhost:8081/docs/wireframes/04-promotion-and-hand-off.html`
 
-These wireframes are interactive and call the running API (`http://localhost:8000` by default).
-Use page 1 first to seed IDs, then proceed in order through pages 2-4.
+Notes:
 
-For the original static UX mockups (before API wiring), see `docs/wireframes-classic/`.
+- This pack is mock-data only and intentionally does not call backend APIs.
+- Use this for UX design reviews and workflow clarity discussions.
+- Previous classic references remain available in `docs/wireframes-classic/`.

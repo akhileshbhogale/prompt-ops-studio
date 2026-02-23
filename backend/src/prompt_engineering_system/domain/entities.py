@@ -124,3 +124,69 @@ class ReviewQueueItem:
     input_payload_json: dict[str, object]
     output_text: str | None
     created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class QualityDirective:
+    id: UUID
+    use_case_id: UUID
+    name: str
+    version: int
+    metrics_json: list[dict[str, object]]
+    decision_policy_json: dict[str, object]
+    judge_config_json: dict[str, object]
+    optimization_strategy_map_json: dict[str, list[str]]
+    created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class QualityInputSet:
+    id: UUID
+    use_case_id: UUID
+    name: str
+    version: int
+    inputs_json: list[dict[str, object]]
+    created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class QualityRun:
+    id: UUID
+    use_case_id: UUID
+    prompt_spec_id: UUID
+    prompt_version_id: UUID
+    directive_id: UUID
+    input_set_id: UUID
+    eval_suite_id: UUID | None
+    evaluation_run_id: UUID | None
+    status: str
+    baseline_summary_json: dict[str, object]
+    recommendation: str
+    created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class QualityRunCaseResult:
+    id: UUID
+    quality_run_id: UUID
+    model_run_id: UUID | None
+    case_id: str
+    scenario_type: str
+    input_payload_json: dict[str, object]
+    output_text: str | None
+    metrics_json: list[dict[str, object]]
+    failure_modes_json: list[str]
+    created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class QualityOptimizationRun:
+    id: UUID
+    quality_run_id: UUID
+    source_prompt_version_id: UUID
+    best_candidate_prompt_version_id: UUID
+    candidate_scores_json: dict[str, float]
+    applied_strategies_json: list[dict[str, object]]
+    feedback_priority: str
+    recommendation: str
+    created_at: datetime

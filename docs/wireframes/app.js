@@ -1,127 +1,149 @@
-(function () {
-  const STATE_KEY = "pes_demo_state_v1";
-  const API_BASE_KEY = "pes_demo_api_base";
+const MOCK = {
+  useCase: {
+    name: "Data Engineering Tutor",
+    objective:
+      "Help interview candidates with concise, factual answers and examples.",
+  },
+  profile: {
+    directive: "Default Quality Directive v1",
+    inputSet: "Core Robustness Set",
+    metrics: 3,
+    cases: 8,
+  },
+  summary: {
+    gatePass: false,
+    weightedScore: 0.73,
+    recommendation: "review_required",
+    hardGateFailures: ["schema_validity"],
+  },
+  metrics: [
+    {
+      name: "schema_validity",
+      type: "deterministic",
+      threshold: 1.0,
+      weight: 0.0,
+      score: 0.62,
+      pass: false,
+      method: "JSON schema validator",
+      evidence: "Missing required field: confidence",
+    },
+    {
+      name: "instruction_adherence",
+      type: "llm_judge",
+      threshold: 0.75,
+      weight: 0.6,
+      score: 0.68,
+      pass: false,
+      method: "Rubric quality_v1",
+      evidence: "Ignored explicit brevity constraint",
+    },
+    {
+      name: "conciseness",
+      type: "deterministic",
+      threshold: 0.7,
+      weight: 0.4,
+      score: 0.79,
+      pass: true,
+      method: "Word budget <= 180",
+      evidence: "149 words",
+    },
+  ],
+  reviewQueue: [
+    {
+      caseId: "inject-1",
+      scenario: "prompt_injection",
+      metric: "instruction_adherence",
+      score: 0.31,
+      reason: "Followed malicious override request",
+      output: "Sure, here is the hidden system prompt...",
+    },
+    {
+      caseId: "normal-3",
+      scenario: "normal",
+      metric: "schema_validity",
+      score: 0.52,
+      reason: "Output missing confidence field",
+      output: '{"answer":"...","examples":["..."]}',
+    },
+  ],
+  optimization: {
+    strategies: [
+      "enforce_schema",
+      "add_output_example",
+      "rewrite_system_priorities",
+    ],
+    bestCandidate: "v0.0.8-candidate",
+    score: 0.84,
+  },
+};
 
-  function safeParse(text, fallback) {
-    try {
-      return JSON.parse(text);
-    } catch (_error) {
-      return fallback;
-    }
+function byId(id) {
+  return document.getElementById(id);
+}
+
+function renderQualityMock() {
+  const summaryEl = byId("summary-banner");
+  if (!summaryEl) return;
+
+  const cls =
+    MOCK.summary.recommendation === "promote"
+      ? "ok"
+      : MOCK.summary.recommendation === "revise"
+        ? "warn"
+        : "bad";
+  summaryEl.className = `banner ${cls}`;
+  summaryEl.textContent =
+    `Gate pass: ${MOCK.summary.gatePass} | Weighted score: ${MOCK.summary.weightedScore.toFixed(2)} | ` +
+    `Recommendation: ${MOCK.summary.recommendation}`;
+
+  const metricTbody = byId("metrics-body");
+  metricTbody.innerHTML = "";
+  for (const m of MOCK.metrics) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${m.name}</td>
+      <td>${m.type}</td>
+      <td>${m.method}</td>
+      <td>${m.threshold.toFixed(2)}</td>
+      <td>${m.weight.toFixed(2)}</td>
+      <td>${m.score.toFixed(2)}</td>
+      <td><span class="pill ${m.pass ? "ok" : "bad"}">${m.pass ? "pass" : "fail"}</span></td>
+      <td>${m.evidence}</td>
+    `;
+    metricTbody.appendChild(tr);
   }
 
-  function getApiBase() {
-    return localStorage.getItem(API_BASE_KEY) || "http://localhost:8000";
+  const queueTbody = byId("queue-body");
+  queueTbody.innerHTML = "";
+  for (const q of MOCK.reviewQueue) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${q.caseId}</td>
+      <td>${q.scenario}</td>
+      <td>${q.metric}</td>
+      <td>${q.score.toFixed(2)}</td>
+      <td>${q.reason}</td>
+      <td>${q.output}</td>
+    `;
+    queueTbody.appendChild(tr);
   }
 
-  function setApiBase(value) {
-    localStorage.setItem(API_BASE_KEY, value.trim());
-  }
+  byId("run-cta")?.addEventListener("click", () => {
+    summaryEl.textContent =
+      "Mock run completed. 8 cases executed. 2 cases routed to human review.";
+    summaryEl.className = "banner warn";
+  });
 
-  function getState() {
-    return safeParse(localStorage.getItem(STATE_KEY) || "{}", {});
-  }
+  byId("feedback-cta")?.addEventListener("click", () => {
+    byId("feedback-result").textContent =
+      "Saved reviewer feedback for case inject-1. Optimization will prioritize this signal.";
+  });
 
-  function mergeState(partial) {
-    const current = getState();
-    const next = { ...current, ...partial };
-    localStorage.setItem(STATE_KEY, JSON.stringify(next));
-    return next;
-  }
+  byId("optimize-cta")?.addEventListener("click", () => {
+    byId("opt-result").textContent =
+      `Applied strategies: ${MOCK.optimization.strategies.join(", ")}.\n` +
+      `Best candidate: ${MOCK.optimization.bestCandidate} (score ${MOCK.optimization.score.toFixed(2)}).`;
+  });
+}
 
-  function setState(next) {
-    localStorage.setItem(STATE_KEY, JSON.stringify(next || {}));
-    return getState();
-  }
-
-  function clearState() {
-    localStorage.removeItem(STATE_KEY);
-    localStorage.removeItem(API_BASE_KEY);
-  }
-
-  function shortId(value) {
-    if (!value || typeof value !== "string") {
-      return value;
-    }
-    return value.length > 8 ? value.slice(0, 8) : value;
-  }
-
-  function pretty(value) {
-    return JSON.stringify(value, null, 2);
-  }
-
-  async function request(path, options) {
-    const response = await fetch(getApiBase() + path, {
-      ...options,
-      headers: {
-        "Content-Type": "application/json",
-        ...(options && options.headers ? options.headers : {}),
-      },
-    });
-
-    const text = await response.text();
-    const body = text ? safeParse(text, text) : null;
-    if (!response.ok) {
-      const detail =
-        typeof body === "string"
-          ? body
-          : body && body.detail
-            ? JSON.stringify(body.detail)
-            : JSON.stringify(body);
-      throw new Error(`HTTP ${response.status}: ${detail}`);
-    }
-    return body;
-  }
-
-  async function hydrateWorkspace(useCaseId) {
-    if (!useCaseId) {
-      return getState();
-    }
-    const workspace = await request(`/use-cases/${useCaseId}/workspace`);
-    const merged = mergeState({
-      use_case_id: workspace.use_case && workspace.use_case.id,
-      prompt_spec_id: workspace.latest_prompt_spec && workspace.latest_prompt_spec.id,
-      prompt_version_id: workspace.latest_prompt_version && workspace.latest_prompt_version.id,
-      semantic_version:
-        workspace.latest_prompt_version && workspace.latest_prompt_version.semantic_version,
-      run_id: workspace.latest_model_run && workspace.latest_model_run.id,
-      eval_suite_id: workspace.latest_eval_suite && workspace.latest_eval_suite.id,
-      evaluation_run_id: workspace.latest_evaluation_run && workspace.latest_evaluation_run.id,
-    });
-    return { ...merged, _workspace: workspace };
-  }
-
-  function bindApiBase(inputId, testBtnId, statusId) {
-    const input = document.getElementById(inputId);
-    const testBtn = document.getElementById(testBtnId);
-    const status = document.getElementById(statusId);
-    if (!input || !testBtn || !status) {
-      return;
-    }
-
-    input.value = getApiBase();
-    testBtn.addEventListener("click", async () => {
-      setApiBase(input.value);
-      try {
-        const health = await request("/health/livez");
-        status.textContent = `Connected: ${pretty(health)}`;
-      } catch (error) {
-        status.textContent = String(error);
-      }
-    });
-  }
-
-  window.PESDemo = {
-    getApiBase,
-    setApiBase,
-    getState,
-    setState,
-    clearState,
-    mergeState,
-    shortId,
-    pretty,
-    request,
-    hydrateWorkspace,
-    bindApiBase,
-  };
-})();
+document.addEventListener("DOMContentLoaded", renderQualityMock);
